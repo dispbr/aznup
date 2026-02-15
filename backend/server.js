@@ -270,11 +270,25 @@ app.post("/products/delete-all",authenticateToken, async(req,res)=>{
  res.json({success:true});
 });
 
+function parseMoney(v){
 
+  if(v === null || v === undefined || v === "") return 0;
+
+  // se já for número
+  if(typeof v === "number") return v;
+
+  return parseFloat(
+    String(v)
+      .replace("R$","")
+      .replace(/\./g,"")
+      .replace(",",".")
+      .trim()
+  ) || 0;
+}
 
 /* ================= IMPORT EXCEL ERP ================= */
 
-function parseMoney(v){
+/*unction parseMoney(v){
  if(!v) return 0;
  return parseFloat(
  String(v)
@@ -283,12 +297,17 @@ function parseMoney(v){
  .replace(",",".")
  )||0;
 }
-
+*/
 function pick(obj,...names){
  for(const n of names){
   if(obj[n]!==undefined) return obj[n];
  }
  return "";
+}
+
+
+if(!req.file){
+  return res.status(400).json({error:"Arquivo não enviado"});
 }
 
 app.post("/products/import-excel",
@@ -327,8 +346,30 @@ app.post("/products/import-excel",
     pick(item,"COR","Cor"),
     pick(item,"TAMANHO","Tamanho"),
     parseInt(pick(item,"ESTOQUE","Estoque"))||0,
-    parseMoney(pick(item,"CUSTO","Preço Custo")),
-    parseMoney(pick(item,"VENDA","Preço Venda")),
+    parseMoney(
+  pick(
+    item,
+    "CUSTO",
+    "Custo",
+    "PREÇO CUSTO",
+    "PRECO CUSTO",
+    "Preço Custo",
+    "preco_custo"
+  )
+),
+
+parseMoney(
+  pick(
+    item,
+    "VENDA",
+    "Venda",
+    "PREÇO VENDA",
+    "PRECO VENDA",
+    "Preço Venda",
+    "preco_venda"
+  )
+),
+
     pick(item,"NCM"),
     parseInt(pick(item,"ANO","Ano"))||null
    ]);
