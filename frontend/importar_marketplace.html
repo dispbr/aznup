@@ -143,10 +143,10 @@ function previewXLSX(){
         <td>${r["DATA PEDIDO"]||""}</td>
         <td>${r["SKU PAI"]||""}</td>
         <td>${r["VARIAÇÃO"]||""}</td>
-        <td>${r["Preço Anunciado"]||""}</td>
-        <td>${r["Comissão"]||""}</td>
-        <td>${r["Frete"]||""}</td>
-        <td>${r["Valor Líquido"]||""}</td>
+        <td>R$ ${Number(r["Preço Anunciado"]||0).toFixed(2)}</td>
+        <td>R$ ${Number(r["Comissão"]||0).toFixed(2)}</td>
+        <td>R$ ${Number(r["Frete"]||0).toFixed(2)}</td>
+        <td>R$ ${Number(r["Valor Líquido"]||0).toFixed(2)}</td>
       </tr>`;
     });
   };

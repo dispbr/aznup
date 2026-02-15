@@ -57,3 +57,50 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+.table-preview{
+  margin-top:20px;
+  max-height:350px;
+  overflow:auto;
+  border:1px solid #ddd;
+  border-radius:10px;
+  background:#fff;
+}
+
+/* TABELA ERP */
+.tabela{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+  min-width:1100px;
+}
+
+.tabela thead{
+  position:sticky;
+  top:0;
+  background:#0b1f3a;
+  color:#fff;
+  z-index:5;
+}
+
+.tabela th{
+  padding:12px;
+  text-align:left;
+  font-weight:600;
+  white-space:nowrap;
+}
+
+.tabela td{
+  padding:10px 12px;
+  border-bottom:1px solid #eee;
+  white-space:nowrap;
+}
+
+/* linhas alternadas */
+.tabela tbody tr:nth-child(even){
+  background:#f8fafc;
+}
+
+/* hover ERP */
+.tabela tbody tr:hover{
+  background:#ecfdf5;
+}
