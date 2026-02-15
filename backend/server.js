@@ -95,7 +95,27 @@ SELECT setval(
 console.log("ERP DATABASE OK 🚀");
 }
 
+await pool.query(`
+CREATE TABLE IF NOT EXISTS marketplace_pedidos(
+ id SERIAL PRIMARY KEY,
+ marketplace VARCHAR(50),
+ pedido VARCHAR(100),
+ status VARCHAR(100),
+ data_pedido DATE,
+ sku_pai VARCHAR(100),
+ variacao VARCHAR(100),
+ preco NUMERIC DEFAULT 0,
+ comissao NUMERIC DEFAULT 0,
+ frete NUMERIC DEFAULT 0,
+ valor_liquido NUMERIC DEFAULT 0,
+ criado_em TIMESTAMP DEFAULT NOW()
+);
+`);
+
+
+
 criarTabelas();
+
 
 
 
@@ -429,3 +449,92 @@ app.get("/",(req,res)=>{
 app.listen(process.env.PORT||3000,()=>{
  console.log("ERP MASTER PRO ONLINE 🚀");
 });
+
+
+
+/* ================= modulo marktetplace ================= */
+/* ================= shopee ================= */
+
+
+
+
+
+app.post("/marketplace/import/shopee",
+authenticateToken,
+upload.single("file"),
+async(req,res)=>{
+
+ try{
+
+  const workbook=XLSX.read(req.file.buffer,{type:"buffer"});
+  const sheet=workbook.Sheets[workbook.SheetNames[0]];
+  const dados=XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+  for(const item of dados){
+
+    await pool.query(`
+    INSERT INTO products
+    (codigo,nome,sku,estoque,preco_venda)
+    VALUES(
+      nextval('products_codigo_seq'),
+      $1,$2,$3,$4
+    )
+    `,[
+      item["Nome do Produto"] || "",
+      item["SKU"] || "",
+      parseInt(item["Estoque"])||0,
+      parseFloat(item["Preço"])||0
+    ]);
+
+  }
+
+  res.json({success:true,total:dados.length});
+
+ }catch(err){
+  console.log(err);
+  res.status(500).json({error:"Erro Shopee"});
+ }
+
+});
+
+
+/* ================= shein ================= */
+
+app.post("/marketplace/import/shein",
+authenticateToken,
+upload.single("file"),
+async(req,res)=>{
+
+ try{
+
+  const workbook=XLSX.read(req.file.buffer,{type:"buffer"});
+  const sheet=workbook.Sheets[workbook.SheetNames[0]];
+  const dados=XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+  for(const item of dados){
+
+    await pool.query(`
+    INSERT INTO products
+    (codigo,nome,sku,estoque,preco_venda)
+    VALUES(
+      nextval('products_codigo_seq'),
+      $1,$2,$3,$4
+    )
+    `,[
+      item["Product Name"] || "",
+      item["Variation"] || "",
+      parseInt(item["Quantity"])||0,
+      parseFloat(item["Price"])||0
+    ]);
+
+  }
+
+  res.json({success:true,total:dados.length});
+
+ }catch(err){
+  console.log(err);
+  res.status(500).json({error:"Erro SHEIN"});
+ }
+
+});
+

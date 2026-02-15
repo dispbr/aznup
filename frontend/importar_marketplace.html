@@ -2,8 +2,28 @@
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
-<title>Importar do Marketplace</title>
-<link rel="stylesheet" href="importar_marketplace.css">
+<title>Importar Marketplace</title>
+<link rel="stylesheet" href="cadastro_produtos.css">
+
+<style>
+.upload-box{
+  border:2px dashed #aaa;
+  border-radius:12px;
+  padding:40px;
+  text-align:center;
+  cursor:pointer;
+  transition:.3s;
+}
+.upload-box:hover{
+  border-color:#22c55e;
+  background:#f0fff4;
+}
+.table-preview{
+  margin-top:20px;
+  max-height:250px;
+  overflow:auto;
+}
+</style>
 </head>
 
 <body>
@@ -11,47 +31,66 @@
 <main class="bg">
 <section class="card">
 
-<h2 class="title">📦 Importar do Marketplace</h2>
+<h2 class="title">📦 Importar Pedidos Marketplace</h2>
 
 <p class="subtitle">
-Selecione um CSV com colunas:
-<strong>Nome | Preço | Quantidade</strong>
+Arquivo CSV contendo:
+MARKETPLACE | PEDIDO | STATUS | DATA PEDIDO | SKU PAI | VARIAÇÃO |
+PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
 </p>
 
 <!-- UPLOAD -->
-<div class="upload-box">
-
-  <input type="file"
-         id="marketFile"
-         accept=".csv">
-
+<div class="upload-box" onclick="fileInput.click()">
+  📂 Clique ou arraste o arquivo CSV aqui
 </div>
 
-<!-- PROGRESS -->
-<div id="progressBox" style="
-display:none;
-margin-top:10px;
-background:#eee;
-height:20px;
-border-radius:10px;
-overflow:hidden;
-">
+<input type="file"
+       id="fileInput"
+       accept=".csv"
+       style="display:none"
+       onchange="selecionarArquivo(event)">
 
-  <div id="progressBar" style="
-  height:100%;
-  width:0%;
-  background:#22c55e;
-  transition:0.3s;
-  "></div>
-
-</div>
-
-<p id="progressText"></p>
+<div id="arquivoNome" style="margin-top:10px;"></div>
 
 <!-- BOTÃO -->
-<button class="btn-submit" onclick="importarMarketplace()">
-Importar Marketplace
+<button class="btn purple"
+        style="margin-top:20px"
+        onclick="importarArquivo()">
+  🚀 Importar Arquivo
 </button>
+
+<!-- PROGRESS -->
+<div style="margin-top:15px;">
+  <div style="background:#eee;height:20px;border-radius:10px;">
+    <div id="progressBar"
+      style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
+    </div>
+  </div>
+  <div id="progressText"></div>
+</div>
+
+<!-- PREVIEW -->
+<div class="table-preview">
+<table class="tabela">
+<thead>
+<tr>
+<th>Marketplace</th>
+<th>Pedido</th>
+<th>Status</th>
+<th>Data</th>
+<th>SKU</th>
+<th>Variação</th>
+<th>Preço</th>
+<th>Comissão</th>
+<th>Frete</th>
+<th>Valor Líquido</th>
+</tr>
+</thead>
+
+<tbody id="previewBody"></tbody>
+
+</table>
+</div>
 
 </section>
 </main>
@@ -59,54 +98,103 @@ Importar Marketplace
 <script>
 
 const token = localStorage.getItem("token");
+if(!token) location.href="login.html";
 
-if(!token){
-  location.href="login.html";
+let arquivoSelecionado=null;
+
+/* ================= SELECT FILE ================= */
+
+function selecionarArquivo(e){
+
+ arquivoSelecionado = e.target.files[0];
+
+ if(!arquivoSelecionado) return;
+
+ arquivoNome.innerHTML =
+   "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
+
+ previewCSV();
 }
 
-/* ================= IMPORTAR MARKETPLACE ================= */
+/* ================= PREVIEW ================= */
 
-async function importarMarketplace(){
+function previewCSV(){
 
-  const file =
-    document.getElementById("marketFile").files[0];
+ const reader = new FileReader();
 
-  if(!file){
-    alert("Selecione um arquivo CSV");
-    return;
-  }
+ reader.onload = function(e){
 
-  const formData = new FormData();
-  formData.append("file",file);
+   const linhas = e.target.result.split("\n");
 
-  progressBox.style.display="block";
-  progressBar.style.width="0%";
-  progressText.innerText="Importando...";
+   previewBody.innerHTML="";
 
-  const res = await fetch(
-    "/marketplace/import",
-    {
-      method:"POST",
-      headers:{
-        Authorization:"Bearer "+token
-      },
-      body:formData
-    }
-  );
+   linhas.slice(1,6).forEach(l=>{
 
-  const data = await res.json();
+     const c = l.split(",");
 
-  if(data.success){
+     previewBody.innerHTML += `
+      <tr>
+       <td>${c[0]||""}</td>
+       <td>${c[1]||""}</td>
+       <td>${c[2]||""}</td>
+       <td>${c[4]||""}</td>
+       <td>${c[5]||""}</td>
+       <td>${c[6]||""}</td>
+       <td>${c[7]||""}</td>
+       <td>${c[8]||""}</td>
+       <td>${c[9]||""}</td>
+       <td>${c[10]||""}</td>
+      </tr>`;
+   });
 
-    progressBar.style.width="100%";
-    progressText.innerText=
-      "✔ "+data.total+" produtos importados";
+ };
 
-    alert("Importação finalizada 🚀");
+ reader.readAsText(arquivoSelecionado);
+}
 
-  }else{
-    alert(data.error || "Erro importar");
-  }
+/* ================= IMPORTAR ================= */
+
+async function importarArquivo(){
+
+ if(!arquivoSelecionado){
+   alert("Selecione arquivo");
+   return;
+ }
+
+ const formData=new FormData();
+ formData.append("file",arquivoSelecionado);
+
+ progressText.innerText="Importando...";
+
+ await fetch("/marketplace/import",{
+   method:"POST",
+   headers:{
+     Authorization:"Bearer "+token
+   },
+   body:formData
+ });
+
+ const timer=setInterval(async()=>{
+
+   const r=await fetch("/marketplace/progress",{
+     headers:{Authorization:"Bearer "+token}
+   });
+
+   const p=await r.json();
+
+   if(p.total){
+     const percent=(p.atual/p.total)*100;
+     progressBar.style.width=percent+"%";
+     progressText.innerText=
+       p.atual+" / "+p.total;
+   }
+
+   if(p.status==="done"){
+     clearInterval(timer);
+     progressText.innerText="✔ Importação finalizada";
+   }
+
+ },400);
 }
 
 </script>
