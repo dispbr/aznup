@@ -272,32 +272,30 @@ app.post("/products/delete-all",authenticateToken, async(req,res)=>{
 
 function parseMoney(v){
 
-  if(v === null || v === undefined || v === "") return 0;
+  if(!v) return 0;
 
-  // se já for número
-  if(typeof v === "number") return v;
+  // já é número (excel puro)
+  if(typeof v === "number"){
+    return v;
+  }
 
   return parseFloat(
     String(v)
-      .replace("R$","")
+      .replace("R$", "")
+      .replace(/\s/g,"")
       .replace(/\./g,"")
-      .replace(",",".")
+      .replace(",", ".")
       .trim()
   ) || 0;
 }
 
+
+
+
+
 /* ================= IMPORT EXCEL ERP ================= */
 
-/*unction parseMoney(v){
- if(!v) return 0;
- return parseFloat(
- String(v)
- .replace("R$","")
- .replace(/\./g,"")
- .replace(",",".")
- )||0;
-}
-*/
+
 function pick(obj,...names){
  for(const n of names){
   if(obj[n]!==undefined) return obj[n];
@@ -306,10 +304,7 @@ function pick(obj,...names){
 }
 
 
-/*if(!req.file){
-  return res.status(400).json({error:"Arquivo não enviado"});
-}
-*/
+
 app.post("/products/import-excel",
  authenticateToken,
  upload.single("file"),
@@ -317,28 +312,41 @@ app.post("/products/import-excel",
 
  try{
 
-  const workbook=XLSX.read(req.file.buffer,{type:"buffer"});
-  const sheet=workbook.Sheets[workbook.SheetNames[0]];
+  // 🔥 verifica arquivo
+  if(!req.file){
+    return res.status(400).json({
+      error:"Arquivo não enviado"
+    });
+  }
 
-  const dados=XLSX.utils.sheet_to_json(sheet,{defval:""});
+  const workbook = XLSX.read(
+    req.file.buffer,
+    { type:"buffer" }
+  );
 
-  importProgress.total=dados.length;
-  importProgress.atual=0;
-  importProgress.status="running";
+  const sheet =
+    workbook.Sheets[workbook.SheetNames[0]];
+
+  const dados =
+    XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+  importProgress.total = dados.length;
+  importProgress.atual = 0;
+  importProgress.status = "running";
 
   for(const item of dados){
 
-   const nome=pick(item,"NOME","Nome","nome");
+   const nome = pick(item,"NOME","Nome","nome");
    if(!nome) continue;
 
    await pool.query(`
-   INSERT INTO products
-   (codigo,nome,fornecedor,sku,cor,tamanho,
-    estoque,preco_custo,preco_venda,barcode,ano)
-   VALUES(
-    nextval('products_codigo_seq'),
-    $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
-   )
+    INSERT INTO products
+    (codigo,nome,fornecedor,sku,cor,tamanho,
+     estoque,preco_custo,preco_venda,barcode,ano)
+    VALUES(
+      nextval('products_codigo_seq'),
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
+    )
    `,[
     nome,
     pick(item,"FORNECEDOR","Fornecedor"),
@@ -346,29 +354,24 @@ app.post("/products/import-excel",
     pick(item,"COR","Cor"),
     pick(item,"TAMANHO","Tamanho"),
     parseInt(pick(item,"ESTOQUE","Estoque"))||0,
-    parseMoney(
-  pick(
-    item,
-    "CUSTO",
-    "Custo",
-    "PREÇO CUSTO",
-    "PRECO CUSTO",
-    "Preço Custo",
-    "preco_custo"
-  )
-),
 
-parseMoney(
-  pick(
-    item,
-    "VENDA",
-    "Venda",
-    "PREÇO VENDA",
-    "PRECO VENDA",
-    "Preço Venda",
-    "preco_venda"
-  )
-),
+    parseMoney(
+      pick(
+        item,
+        "CUSTO","Custo",
+        "PREÇO CUSTO","PRECO CUSTO",
+        "Preço Custo","preco_custo"
+      )
+    ),
+
+    parseMoney(
+      pick(
+        item,
+        "VENDA","Venda",
+        "PREÇO VENDA","PRECO VENDA",
+        "Preço Venda","preco_venda"
+      )
+    ),
 
     pick(item,"NCM"),
     parseInt(pick(item,"ANO","Ano"))||null
@@ -377,15 +380,21 @@ parseMoney(
    importProgress.atual++;
   }
 
-  importProgress.status="done";
+  importProgress.status = "done";
 
   res.json({success:true});
 
  }catch(err){
-  console.log(err);
+
+  console.log("ERRO IMPORT:",err);
+
   importProgress.status="error";
-  res.status(500).json({error:"Erro importar"});
+
+  res.status(500).json({
+    error:"Erro importar"
+  });
  }
+
 });
 
 app.get("/products/import-progress",authenticateToken,(req,res)=>{
