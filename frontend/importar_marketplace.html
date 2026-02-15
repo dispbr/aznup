@@ -89,7 +89,6 @@ Importar Marketplace
 
 </section>
 </main>
-
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
 <script>
@@ -97,9 +96,9 @@ Importar Marketplace
 const token = localStorage.getItem("token");
 if(!token) location.href="login.html";
 
-let arquivoSelecionado = null;
+let arquivoSelecionado=null;
 
-/* ================= SELECIONAR ================= */
+/* ================= SELECT FILE ================= */
 
 function selecionarArquivo(event){
 
@@ -108,7 +107,7 @@ function selecionarArquivo(event){
   if(!arquivoSelecionado) return;
 
   document.getElementById("arquivoNome").innerHTML =
-   "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
+    "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
 
   previewXLSX();
 }
@@ -124,14 +123,15 @@ function previewXLSX(){
     const data = new Uint8Array(e.target.result);
     const workbook = XLSX.read(data,{type:"array"});
 
+    // 🔥 CORRIGIDO AQUI
     const sheet =
-      workbook.Sheets[workbook.SheetNames[0];
+      workbook.Sheets[workbook.SheetNames[0]];
 
     const rows =
       XLSX.utils.sheet_to_json(sheet,{defval:""});
 
     const body = document.getElementById("previewBody");
-    body.innerHTML = "";
+    body.innerHTML="";
 
     rows.slice(0,5).forEach(r=>{
 
@@ -149,7 +149,6 @@ function previewXLSX(){
         <td>${r["Valor Líquido"]||""}</td>
       </tr>`;
     });
-
   };
 
   reader.readAsArrayBuffer(arquivoSelecionado);
@@ -164,10 +163,10 @@ async function importarMarketplace(){
     return;
   }
 
-  const formData = new FormData();
+  const formData=new FormData();
   formData.append("file",arquivoSelecionado);
 
-  progressText.innerText = "Importando...";
+  progressText.innerText="Importando...";
 
   await fetch("/marketplace/import",{
     method:"POST",
@@ -177,31 +176,32 @@ async function importarMarketplace(){
     body:formData
   });
 
-  const timer = setInterval(async()=>{
+  const timer=setInterval(async()=>{
 
-    const r = await fetch("/marketplace/progress",{
-      headers:{ Authorization:"Bearer "+token }
+    const r=await fetch("/marketplace/progress",{
+      headers:{Authorization:"Bearer "+token}
     });
 
-    const p = await r.json();
+    const p=await r.json();
 
     if(p.total){
       progressBar.style.width =
         ((p.atual/p.total)*100)+"%";
+
       progressText.innerText =
         p.atual+" / "+p.total;
     }
 
     if(p.status==="done"){
       clearInterval(timer);
-      progressText.innerText =
-        "✔ Importação finalizada";
+      progressText.innerText="✔ Importação finalizada";
     }
 
   },400);
 }
 
 </script>
+
 
 </body>
 </html>
