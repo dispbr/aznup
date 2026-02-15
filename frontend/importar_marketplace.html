@@ -20,8 +20,16 @@
 }
 .table-preview{
   margin-top:20px;
-  max-height:250px;
+  max-height:320px;
   overflow:auto;
+}
+.tabela{
+  width:100%;
+  border-collapse:collapse;
+}
+.tabela th,.tabela td{
+  padding:8px;
+  white-space:nowrap;
 }
 </style>
 </head>
@@ -39,16 +47,16 @@ MARKETPLACE | PEDIDO | STATUS | DATA PEDIDO | SKU PAI |
 VARIAÇÃO | PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
 </p>
 
-<!-- UPLOAD -->
-<div class="upload-box" onclick="document.getElementById('fileInput').click()">
+<div class="upload-box"
+onclick="document.getElementById('fileInput').click()">
 📂 Clique para selecionar arquivo XLSX
 </div>
 
 <input type="file"
-       id="fileInput"
-       accept=".xlsx,.xls"
-       style="display:none"
-       onchange="selecionarArquivo(event)">
+id="fileInput"
+accept=".xlsx,.xls"
+style="display:none"
+onchange="selecionarArquivo(event)">
 
 <div id="arquivoNome" style="margin-top:10px;"></div>
 
@@ -56,17 +64,15 @@ VARIAÇÃO | PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
 Importar Marketplace
 </button>
 
-<!-- PROGRESS -->
 <div style="margin-top:15px;">
-  <div style="background:#eee;height:20px;border-radius:10px;">
-    <div id="progressBar"
-      style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
-    </div>
-  </div>
-  <div id="progressText"></div>
+<div style="background:#eee;height:20px;border-radius:10px;">
+<div id="progressBar"
+style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
+</div>
+</div>
+<div id="progressText"></div>
 </div>
 
-<!-- PREVIEW -->
 <div class="table-preview">
 <table class="tabela">
 <thead>
@@ -89,6 +95,7 @@ Importar Marketplace
 
 </section>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
 <script>
@@ -98,21 +105,20 @@ if(!token) location.href="login.html";
 
 let arquivoSelecionado=null;
 
-/* ================= SELECT FILE ================= */
+/* ========= SELECT ========= */
 
 function selecionarArquivo(event){
 
   arquivoSelecionado = event.target.files[0];
-
   if(!arquivoSelecionado) return;
 
-  document.getElementById("arquivoNome").innerHTML =
-    "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
+  arquivoNome.innerHTML =
+   "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
 
   previewXLSX();
 }
 
-/* ================= PREVIEW XLSX ================= */
+/* ========= PREVIEW ========= */
 
 function previewXLSX(){
 
@@ -123,38 +129,39 @@ function previewXLSX(){
     const data = new Uint8Array(e.target.result);
     const workbook = XLSX.read(data,{type:"array"});
 
-    // 🔥 CORRIGIDO AQUI
     const sheet =
       workbook.Sheets[workbook.SheetNames[0]];
 
     const rows =
       XLSX.utils.sheet_to_json(sheet,{defval:""});
 
-    const body = document.getElementById("previewBody");
-    body.innerHTML="";
+    previewBody.innerHTML="";
 
-    rows.slice(0,5).forEach(r=>{
+    rows.slice(0,10).forEach(r=>{
 
-      body.innerHTML += `
+      previewBody.innerHTML += `
       <tr>
         <td>${r.MARKETPLACE||""}</td>
         <td>${r.PEDIDO||""}</td>
         <td>${r.STATUS||""}</td>
-        <td>${r["DATA PEDIDO"]||""}</td>
+        <td>${excelDateToJSDate(r["Data Pedido"])}</td>
         <td>${r["SKU PAI"]||""}</td>
         <td>${r["VARIAÇÃO"]||""}</td>
-        <td>R$ ${Number(r["Preço Anunciado"]||0).toFixed(2)}</td>
-        <td>R$ ${Number(r["Comissão"]||0).toFixed(2)}</td>
-        <td>R$ ${Number(r["Frete"]||0).toFixed(2)}</td>
-        <td>R$ ${Number(r["Valor Líquido"]||0).toFixed(2)}</td>
+        <td>R$ ${formatMoney(r["Preço Anunciado"])}</td>
+        <td>R$ ${formatMoney(r["Comissão"])}</td>
+        <td>R$ ${formatMoney(r["Frete"])}</td>
+        <td>R$ ${formatMoney(r["Valor Líquido"])}</td>
       </tr>`;
     });
+
+    // 🔥 AUTO AJUSTE
+    autoResizeTabela();
   };
 
   reader.readAsArrayBuffer(arquivoSelecionado);
 }
 
-/* ================= IMPORTAR ================= */
+/* ========= IMPORT ========= */
 
 async function importarMarketplace(){
 
@@ -163,16 +170,14 @@ async function importarMarketplace(){
     return;
   }
 
-  const formData=new FormData();
+  const formData = new FormData();
   formData.append("file",arquivoSelecionado);
 
   progressText.innerText="Importando...";
 
   await fetch("/marketplace/import",{
     method:"POST",
-    headers:{
-      Authorization:"Bearer "+token
-    },
+    headers:{ Authorization:"Bearer "+token },
     body:formData
   });
 
@@ -185,11 +190,11 @@ async function importarMarketplace(){
     const p=await r.json();
 
     if(p.total){
-      progressBar.style.width =
-        ((p.atual/p.total)*100)+"%";
+      progressBar.style.width=
+      ((p.atual/p.total)*100)+"%";
 
       progressText.innerText =
-        p.atual+" / "+p.total;
+      p.atual+" / "+p.total;
     }
 
     if(p.status==="done"){
@@ -200,8 +205,48 @@ async function importarMarketplace(){
   },400);
 }
 
-</script>
+/* ========= UTIL ========= */
 
+function formatMoney(v){
+  return Number(v||0).toFixed(2);
+}
+
+function excelDateToJSDate(serial){
+
+  if(!serial) return "";
+
+  const utc_days = Math.floor(serial - 25569);
+  const utc_value = utc_days * 86400;
+  const date = new Date(utc_value * 1000);
+
+  return String(date.getDate()).padStart(2,"0")+"/"+
+  String(date.getMonth()+1).padStart(2,"0")+"/"+
+  date.getFullYear();
+}
+
+function autoResizeTabela(){
+
+  const tabela=document.querySelector(".tabela");
+  if(!tabela) return;
+
+  const cols=tabela.querySelectorAll("th");
+
+  cols.forEach((th,i)=>{
+
+    let max=th.innerText.length;
+
+    tabela.querySelectorAll("tr").forEach(r=>{
+      if(r.children[i]){
+        max=Math.max(max,
+        r.children[i].innerText.length);
+      }
+    });
+
+    th.style.minWidth=(max*9)+"px";
+  });
+}
+
+</script>
 
 </body>
 </html>
