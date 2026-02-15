@@ -78,31 +78,32 @@ transition:0.3s;
 
 <div style="display:flex; gap:10px; margin-bottom:10px;">
 <select id="colunaBusca" class="search" style="max-width:220px;">
-<!-- MODAL FORNECEDORES 
+<!-- MODAL FORNECEDORES -->
   <option value="todas">Todas as colunas</option>
 <option value="codigo">Código</option>
 <option value="nome">Nome</option>
 <option value="fornecedor">Fornecedor</option>
 </select>
-</div>-->
+</div>
 
 <table class="tabela">
 <thead>
 <tr>
-<th>Código</th>
-<th>Nome</th>
-<th>Fornecedor</th>
-<th>SKU</th>
-<th>Cor</th>
-<th>Tamanho</th>
+<th onclick="ordenarTabela(0)">Código ⬍</th>
+<th onclick="ordenarTabela(1)">Nome ⬍</th>
+<th onclick="ordenarTabela(2)">Fornecedor ⬍</th>
+<th onclick="ordenarTabela(3)">SKU ⬍</th>
+<th onclick="ordenarTabela(4)">Cor ⬍</th>
+<th onclick="ordenarTabela(5)">Tamanho ⬍</th>
 <th>SKU Completo</th>
-<th>Estoque</th>
-<th>Custo</th>
-<th>Venda</th>
+<th onclick="ordenarTabela(7)">Estoque ⬍</th>
+<th onclick="ordenarTabela(8)">Custo ⬍</th>
+<th onclick="ordenarTabela(9)">Venda ⬍</th>
 <th>Variação</th>
 <th>NCM</th>
-<th>Ano</th>
+<th onclick="ordenarTabela(12)">Ano ⬍</th>
 <th>Ação</th>
+
 </tr>
 </thead>
 <tbody id="lista"></tbody>
@@ -239,6 +240,13 @@ async function carregarProdutos(){
     <td><button onclick="excluirProduto(${p.id})">🗑</button></td>
 
     </tr>`;
+
+    if(ordemAtual){
+  ordenarTabela(ordemAtual.coluna);
+}
+
+  
+
   });
 }
 
@@ -700,6 +708,7 @@ function limparFormulario(){
 
 
 
+
 /* ================= INIT ================= */
 
 window.onload=()=>{
@@ -708,8 +717,69 @@ carregarFornecedores();
  gerarCodigoAutomatico();
 };
 
+/* =====================================================
+   🔥 ERP MASTER SORT ENGINE
+===================================================== */
 
+let ordemAtual = JSON.parse(
+  localStorage.getItem("ordemTabela")
+) || { coluna:0, asc:true };
 
+/* detectar número ou moeda */
+function valorOrdenavel(valor){
+
+  if(!valor) return "";
+
+  // remove R$ e mascara
+  const moeda =
+    valor.replace(/[R$\s\.]/g,"")
+         .replace(",", ".");
+
+  if(!isNaN(moeda) && moeda !== ""){
+    return Number(moeda);
+  }
+
+  return valor.toUpperCase();
+}
+
+/* ordenar tabela */
+function ordenarTabela(col){
+
+  const tbody = document.getElementById("lista");
+  const linhas = Array.from(tbody.querySelectorAll("tr"));
+
+  // alternar ASC/DESC
+  if(ordemAtual.coluna === col){
+    ordemAtual.asc = !ordemAtual.asc;
+  }else{
+    ordemAtual.coluna = col;
+    ordemAtual.asc = true;
+  }
+
+  linhas.sort((a,b)=>{
+
+    let A = valorOrdenavel(
+      a.children[col].innerText.trim()
+    );
+
+    let B = valorOrdenavel(
+      b.children[col].innerText.trim()
+    );
+
+    if(A < B) return ordemAtual.asc ? -1 : 1;
+    if(A > B) return ordemAtual.asc ? 1 : -1;
+
+    return 0;
+  });
+
+  tbody.innerHTML="";
+  linhas.forEach(l=>tbody.appendChild(l));
+
+  localStorage.setItem(
+    "ordemTabela",
+    JSON.stringify(ordemAtual)
+  );
+}
 
 
 </script>
