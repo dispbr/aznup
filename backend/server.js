@@ -306,10 +306,10 @@ function pick(obj,...names){
 }
 
 
-if(!req.file){
+/*if(!req.file){
   return res.status(400).json({error:"Arquivo não enviado"});
 }
-
+*/
 app.post("/products/import-excel",
  authenticateToken,
  upload.single("file"),
