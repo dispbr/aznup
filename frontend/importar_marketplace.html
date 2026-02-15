@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Importar Marketplace</title>
-<link rel="stylesheet" href="cadastro_produtos.css">
+<link rel="stylesheet" href="importar_marketplace.css">
 
 <style>
 .upload-box{
@@ -34,29 +34,26 @@
 <h2 class="title">📦 Importar Pedidos Marketplace</h2>
 
 <p class="subtitle">
-Arquivo CSV contendo:
-MARKETPLACE | PEDIDO | STATUS | DATA PEDIDO | SKU PAI | VARIAÇÃO |
-PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
+Arquivo XLSX contendo:<br>
+MARKETPLACE | PEDIDO | STATUS | DATA PEDIDO | SKU PAI |
+VARIAÇÃO | PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
 </p>
 
 <!-- UPLOAD -->
-<div class="upload-box" onclick="fileInput.click()">
-  📂 Clique ou arraste o arquivo CSV aqui
+<div class="upload-box" onclick="document.getElementById('fileInput').click()">
+📂 Clique para selecionar arquivo XLSX
 </div>
 
 <input type="file"
        id="fileInput"
-       accept=".csv"
+       accept=".xlsx,.xls"
        style="display:none"
        onchange="selecionarArquivo(event)">
 
 <div id="arquivoNome" style="margin-top:10px;"></div>
 
-<!-- BOTÃO -->
-<button class="btn purple"
-        style="margin-top:20px"
-        onclick="importarArquivo()">
-  🚀 Importar Arquivo
+<button class="btn-submit" onclick="importarMarketplace()">
+Importar Marketplace
 </button>
 
 <!-- PROGRESS -->
@@ -86,115 +83,122 @@ PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
 <th>Valor Líquido</th>
 </tr>
 </thead>
-
 <tbody id="previewBody"></tbody>
-
 </table>
 </div>
 
 </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
 <script>
 
 const token = localStorage.getItem("token");
 if(!token) location.href="login.html";
 
-let arquivoSelecionado=null;
+let arquivoSelecionado = null;
 
-/* ================= SELECT FILE ================= */
+/* ================= SELECIONAR ================= */
 
-function selecionarArquivo(e){
+function selecionarArquivo(event){
 
- arquivoSelecionado = e.target.files[0];
+  arquivoSelecionado = event.target.files[0];
 
- if(!arquivoSelecionado) return;
+  if(!arquivoSelecionado) return;
 
- arquivoNome.innerHTML =
+  document.getElementById("arquivoNome").innerHTML =
    "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
 
- previewCSV();
+  previewXLSX();
 }
 
-/* ================= PREVIEW ================= */
+/* ================= PREVIEW XLSX ================= */
 
-function previewCSV(){
+function previewXLSX(){
 
- const reader = new FileReader();
+  const reader = new FileReader();
 
- reader.onload = function(e){
+  reader.onload = function(e){
 
-   const linhas = e.target.result.split("\n");
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data,{type:"array"});
 
-   previewBody.innerHTML="";
+    const sheet =
+      workbook.Sheets[workbook.SheetNames[0];
 
-   linhas.slice(1,6).forEach(l=>{
+    const rows =
+      XLSX.utils.sheet_to_json(sheet,{defval:""});
 
-     const c = l.split(",");
+    const body = document.getElementById("previewBody");
+    body.innerHTML = "";
 
-     previewBody.innerHTML += `
+    rows.slice(0,5).forEach(r=>{
+
+      body.innerHTML += `
       <tr>
-       <td>${c[0]||""}</td>
-       <td>${c[1]||""}</td>
-       <td>${c[2]||""}</td>
-       <td>${c[4]||""}</td>
-       <td>${c[5]||""}</td>
-       <td>${c[6]||""}</td>
-       <td>${c[7]||""}</td>
-       <td>${c[8]||""}</td>
-       <td>${c[9]||""}</td>
-       <td>${c[10]||""}</td>
+        <td>${r.MARKETPLACE||""}</td>
+        <td>${r.PEDIDO||""}</td>
+        <td>${r.STATUS||""}</td>
+        <td>${r["DATA PEDIDO"]||""}</td>
+        <td>${r["SKU PAI"]||""}</td>
+        <td>${r["VARIAÇÃO"]||""}</td>
+        <td>${r["Preço Anunciado"]||""}</td>
+        <td>${r["Comissão"]||""}</td>
+        <td>${r["Frete"]||""}</td>
+        <td>${r["Valor Líquido"]||""}</td>
       </tr>`;
-   });
+    });
 
- };
+  };
 
- reader.readAsText(arquivoSelecionado);
+  reader.readAsArrayBuffer(arquivoSelecionado);
 }
 
 /* ================= IMPORTAR ================= */
 
-async function importarArquivo(){
+async function importarMarketplace(){
 
- if(!arquivoSelecionado){
-   alert("Selecione arquivo");
-   return;
- }
+  if(!arquivoSelecionado){
+    alert("Selecione um arquivo XLSX");
+    return;
+  }
 
- const formData=new FormData();
- formData.append("file",arquivoSelecionado);
+  const formData = new FormData();
+  formData.append("file",arquivoSelecionado);
 
- progressText.innerText="Importando...";
+  progressText.innerText = "Importando...";
 
- await fetch("/marketplace/import",{
-   method:"POST",
-   headers:{
-     Authorization:"Bearer "+token
-   },
-   body:formData
- });
+  await fetch("/marketplace/import",{
+    method:"POST",
+    headers:{
+      Authorization:"Bearer "+token
+    },
+    body:formData
+  });
 
- const timer=setInterval(async()=>{
+  const timer = setInterval(async()=>{
 
-   const r=await fetch("/marketplace/progress",{
-     headers:{Authorization:"Bearer "+token}
-   });
+    const r = await fetch("/marketplace/progress",{
+      headers:{ Authorization:"Bearer "+token }
+    });
 
-   const p=await r.json();
+    const p = await r.json();
 
-   if(p.total){
-     const percent=(p.atual/p.total)*100;
-     progressBar.style.width=percent+"%";
-     progressText.innerText=
-       p.atual+" / "+p.total;
-   }
+    if(p.total){
+      progressBar.style.width =
+        ((p.atual/p.total)*100)+"%";
+      progressText.innerText =
+        p.atual+" / "+p.total;
+    }
 
-   if(p.status==="done"){
-     clearInterval(timer);
-     progressText.innerText="✔ Importação finalizada";
-   }
+    if(p.status==="done"){
+      clearInterval(timer);
+      progressText.innerText =
+        "✔ Importação finalizada";
+    }
 
- },400);
+  },400);
 }
 
 </script>

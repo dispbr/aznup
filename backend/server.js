@@ -96,6 +96,30 @@ console.log("ERP DATABASE OK 🚀");
 }
 criarTabelas();
 
+async function criarTabelaMarketplace(){
+
+  await pool.query(`
+  CREATE TABLE IF NOT EXISTS marketplace(
+    id SERIAL PRIMARY KEY,
+    marketplace VARCHAR(100),
+    pedido VARCHAR(100),
+    status VARCHAR(100),
+    data_pedido DATE,
+    sku_pai VARCHAR(100),
+    variacao VARCHAR(100),
+    preco_anunciado NUMERIC DEFAULT 0,
+    comissao NUMERIC DEFAULT 0,
+    frete NUMERIC DEFAULT 0,
+    valor_liquido NUMERIC DEFAULT 0
+  );
+  `);
+
+  console.log("MARKETPLACE DB OK");
+}
+
+criarTabelaMarketplace();
+
+
 async function criarMarketplace(){
 
   await pool.query(`
@@ -462,6 +486,156 @@ app.listen(process.env.PORT||3000,()=>{
 
 /* ================= modulo marktetplace ================= */
 /* ================= shopee ================= */
+
+app.post("/marketplace/import",
+ authenticateToken,
+ upload.single("file"),
+ async(req,res)=>{
+
+ try{
+
+   if(!req.file){
+     return res.status(400).json({
+       error:"Arquivo não enviado"
+     });
+   }
+
+   const workbook = XLSX.read(
+     req.file.buffer,
+     {type:"buffer"}
+   );
+
+   const sheet =
+     workbook.Sheets[workbook.SheetNames[0]];
+
+   const dados =
+     XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+   function pick(obj,...names){
+     for(const n of names){
+       if(obj[n] !== undefined) return obj[n];
+     }
+     return "";
+   }
+
+   function money(v){
+     if(!v) return 0;
+
+     if(typeof v === "number") return v;
+
+     return parseFloat(
+       String(v)
+         .replace("R$","")
+         .replace(/\./g,"")
+         .replace(",",".")
+     ) || 0;
+   }
+
+   for(const item of dados){
+
+     await pool.query(`
+       INSERT INTO marketplace
+       (marketplace,pedido,status,data_pedido,
+        sku_pai,variacao,preco_anunciado,
+        comissao,frete,valor_liquido)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     `,[
+       pick(item,"MARKETPLACE"),
+       pick(item,"PEDIDO"),
+       pick(item,"STATUS"),
+       pick(item,"DATA PEDIDO"),
+       pick(item,"SKU PAI"),
+       pick(item,"VARIAÇÃO"),
+       money(pick(item,"Preço Anunciado")),
+       money(pick(item,"Comissão")),
+       money(pick(item,"Frete")),
+       money(pick(item,"Valor Líquido"))
+     ]);
+   }
+
+   res.json({success:true});
+
+ }catch(err){
+   console.log(err);
+   res.status(500).json({error:"Erro importando"});
+ }
+
+});
+
+app.post("/marketplace/import",
+ authenticateToken,
+ upload.single("file"),
+ async(req,res)=>{
+
+ try{
+
+   if(!req.file){
+     return res.status(400).json({
+       error:"Arquivo não enviado"
+     });
+   }
+
+   const workbook = XLSX.read(
+     req.file.buffer,
+     {type:"buffer"}
+   );
+
+   const sheet =
+     workbook.Sheets[workbook.SheetNames[0]];
+
+   const dados =
+     XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+   function pick(obj,...names){
+     for(const n of names){
+       if(obj[n] !== undefined) return obj[n];
+     }
+     return "";
+   }
+
+   function money(v){
+     if(!v) return 0;
+
+     if(typeof v === "number") return v;
+
+     return parseFloat(
+       String(v)
+         .replace("R$","")
+         .replace(/\./g,"")
+         .replace(",",".")
+     ) || 0;
+   }
+
+   for(const item of dados){
+
+     await pool.query(`
+       INSERT INTO marketplace
+       (marketplace,pedido,status,data_pedido,
+        sku_pai,variacao,preco_anunciado,
+        comissao,frete,valor_liquido)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     `,[
+       pick(item,"MARKETPLACE"),
+       pick(item,"PEDIDO"),
+       pick(item,"STATUS"),
+       pick(item,"DATA PEDIDO"),
+       pick(item,"SKU PAI"),
+       pick(item,"VARIAÇÃO"),
+       money(pick(item,"Preço Anunciado")),
+       money(pick(item,"Comissão")),
+       money(pick(item,"Frete")),
+       money(pick(item,"Valor Líquido"))
+     ]);
+   }
+
+   res.json({success:true});
+
+ }catch(err){
+   console.log(err);
+   res.status(500).json({error:"Erro importando"});
+ }
+
+});
 
 
 
