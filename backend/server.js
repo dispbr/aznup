@@ -94,27 +94,35 @@ SELECT setval(
 
 console.log("ERP DATABASE OK 🚀");
 }
-
-await pool.query(`
-CREATE TABLE IF NOT EXISTS marketplace_pedidos(
- id SERIAL PRIMARY KEY,
- marketplace VARCHAR(50),
- pedido VARCHAR(100),
- status VARCHAR(100),
- data_pedido DATE,
- sku_pai VARCHAR(100),
- variacao VARCHAR(100),
- preco NUMERIC DEFAULT 0,
- comissao NUMERIC DEFAULT 0,
- frete NUMERIC DEFAULT 0,
- valor_liquido NUMERIC DEFAULT 0,
- criado_em TIMESTAMP DEFAULT NOW()
-);
-`);
-
-
-
 criarTabelas();
+
+async function criarMarketplace(){
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS marketplace(
+      id SERIAL PRIMARY KEY,
+      marketplace VARCHAR(100),
+      pedido VARCHAR(100),
+      status VARCHAR(100),
+      data_pedido DATE,
+      sku_pai VARCHAR(100),
+      variacao VARCHAR(100),
+      preco_anunciado NUMERIC,
+      comissao NUMERIC,
+      frete NUMERIC,
+      valor_liquido NUMERIC
+    );
+  `);
+
+  console.log("MARKETPLACE DB OK");
+}
+
+criarMarketplace();
+
+
+
+
+
 
 
 
