@@ -5,9 +5,7 @@
 <title>Cadastro de Produtos</title>
 <link rel="stylesheet" href="cadastro_produtos.css">
 </head>
-
 <body>
-
 <main class="bg">
 <section class="card">
 
@@ -112,10 +110,61 @@ transition:0.3s;
 </section>
 </main>
 
+<!-- MODAL FORNECEDORES -->
+<div id="modalFornecedor" class="modal-bg" style="display:none;">
+  <div class="modal">
+
+    <h3>Gerenciar Fornecedores</h3>
+
+    <input id="novoFornecedor" class="search" placeholder="Novo fornecedor">
+
+    <button class="btn green" onclick="adicionarFornecedor()">
+      Salvar
+    </button>
+
+    <table class="tabela">
+      <tbody id="listaFornecedores"></tbody>
+    </table>
+
+    <button class="btn blue" onclick="fecharModal()">
+      Fechar
+    </button>
+
+  </div>
+</div>
+<!-- POPUP EXCLUIR -->
+<div id="popupExcluir" class="modal-bg" style="display:none;">
+  <div class="modal">
+
+    <h3>⚠️ Excluir TODOS os produtos</h3>
+
+    <input id="loginExcluir" placeholder="Usuário">
+    <input id="senhaExcluir" type="password" placeholder="Senha">
+
+    <div style="display:flex;gap:10px;margin-top:10px;">
+      <button class="btn red" onclick="confirmarExcluirTudo()">
+        Excluir Tudo
+      </button>
+
+      <button class="btn blue" onclick="fecharPopupExcluir()">
+        Cancelar
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+
 <script>
 
 const token = localStorage.getItem("token");
-if(!token) location.href="login.html";
+
+if(!token){
+  window.location.href = "login.html";
+}
+
+
 
 /* ================= SKU COMPLETO ================= */
 
@@ -600,62 +649,53 @@ async function carregarFornecedores(){
   });
 }
 
+/* ================= FORNECEDORES CRUD ================= */
 
-async function confirmarExcluirTudo(){
+async function adicionarFornecedor(){
 
-  const username =
-    document.getElementById("loginExcluir").value.trim();
+  const nome =
+    document.getElementById("novoFornecedor").value.trim();
 
-  const password =
-    document.getElementById("senhaExcluir").value.trim();
+  if(!nome) return;
 
-  if(!username || !password){
-    alert("Preencha usuário e senha");
-    return;
-  }
+  await fetch("/suppliers",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer "+token
+    },
+    body:JSON.stringify({nome})
+  });
 
-  try{
-
-    const res = await fetch("/products/delete-all",{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        Authorization:"Bearer "+token
-      },
-      body: JSON.stringify({
-        username,
-        password
-      })
-    });
-
-    const data = await res.json();
-
-    if(data.success){
-
-      alert("✔ Todos os produtos foram excluídos");
-
-      fecharPopupExcluir();
-
-      carregarProdutos();
-      gerarCodigoAutomatico();
-
-    }else{
-
-      alert(data.error || "Login inválido");
-
-    }
-
-  }catch(err){
-
-    console.error(err);
-    alert("Erro ao excluir produtos");
-
-  }
+  document.getElementById("novoFornecedor").value="";
+  carregarFornecedores();
 }
 
+async function excluirFornecedor(id){
 
+  await fetch("/suppliers/"+id,{
+    method:"DELETE",
+    headers:{
+      Authorization:"Bearer "+token
+    }
+  });
 
+  carregarFornecedores();
+}
+function limparFormulario(){
 
+  nome.value="";
+  sku.value="";
+  cor.value="";
+  tamanho.value="";
+  skuCompleto.value="";
+  estoque.value="";
+  custo.value="";
+  venda.value="";
+  variacao.value="";
+  barcode.value="";
+  ano.value="";
+}
 
 
 
@@ -672,10 +712,6 @@ carregarFornecedores();
 
 
 </script>
-
-</div>
-
-
 
 </body>
 </html>
