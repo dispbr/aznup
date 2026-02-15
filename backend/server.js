@@ -542,6 +542,20 @@ app.post("/marketplace/import",
      return "";
    }
 
+   function excelDateToSQL(serial){
+
+  if(!serial) return null;
+
+  // excel serial → date real
+  const utc_days = Math.floor(serial - 25569);
+  const utc_value = utc_days * 86400;
+
+  const date_info = new Date(utc_value * 1000);
+
+  return date_info.toISOString().slice(0,10);
+}
+
+
    function money(v){
      if(!v) return 0;
 
@@ -586,7 +600,34 @@ app.post("/marketplace/import",
 
 });
 
-app.post("/marketplace/import",
+app.post("/marketplace/delete-all",
+ authenticateToken,
+ async(req,res)=>{
+
+   await pool.query("DELETE FROM marketplace");
+
+   res.json({success:true});
+});
+
+async function arquivarMes(){
+
+ const mes =
+ document.getElementById("mesArquivo").value;
+
+ await fetch("/marketplace/archive",{
+   method:"POST",
+   headers:{
+     "Content-Type":"application/json",
+     Authorization:"Bearer "+token
+   },
+   body:JSON.stringify({mes})
+ });
+
+ alert("Mês arquivado ✔");
+}
+
+
+/*app.post("/marketplace/import",
  authenticateToken,
  upload.single("file"),
  async(req,res)=>{
@@ -659,12 +700,12 @@ app.post("/marketplace/import",
    res.status(500).json({error:"Erro importando"});
  }
 
-});
+});*/
 
 
 
 
-
+/*
 app.post("/marketplace/import/shopee",
 authenticateToken,
 upload.single("file"),
@@ -702,11 +743,11 @@ async(req,res)=>{
  }
 
 });
-
+*/
 
 /* ================= shein ================= */
 
-app.post("/marketplace/import/shein",
+/*app.post("/marketplace/import/shein",
 authenticateToken,
 upload.single("file"),
 async(req,res)=>{
@@ -742,5 +783,5 @@ async(req,res)=>{
   res.status(500).json({error:"Erro SHEIN"});
  }
 
-});
+});*/
 

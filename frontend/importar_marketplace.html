@@ -59,6 +59,10 @@ style="display:none"
 onchange="selecionarArquivo(event)">
 
 <div id="arquivoNome" style="margin-top:10px;"></div>
+<button class="btn red" onclick="apagarMarketplace()">
+🗑 Apagar Tudo
+</button>
+
 
 <button class="btn-submit" onclick="importarMarketplace()">
 Importar Marketplace
@@ -92,6 +96,24 @@ style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
 <tbody id="previewBody"></tbody>
 </table>
 </div>
+<button onclick="arquivarMes()">
+📁 Arquivar Mês
+</button>
+
+<select id="mesArquivo">
+<option>01</option>
+<option>02</option>
+<option>03</option>
+<option>04</option>
+<option>05</option>
+<option>06</option>
+<option>07</option>
+<option>08</option>
+<option>09</option>
+<option>10</option>
+<option>11</option>
+<option>12</option>
+</select>
 
 </section>
 </main>
@@ -244,6 +266,51 @@ function autoResizeTabela(){
 
     th.style.minWidth=(max*9)+"px";
   });
+}
+
+function autoResizeTabela(){
+
+  const tabela = document.querySelector(".tabela");
+  if(!tabela) return;
+
+  tabela.style.tableLayout = "auto";
+  tabela.style.width = "100%";
+
+  document.querySelectorAll(".tabela th").forEach(th=>{
+    th.style.whiteSpace = "nowrap";
+  });
+}
+
+async function apagarMarketplace(){
+
+  if(!confirm("Excluir TODOS registros?")) return;
+
+  await fetch("/marketplace/delete-all",{
+    method:"POST",
+    headers:{
+      Authorization:"Bearer "+token
+    }
+  });
+
+  alert("Registros apagados");
+  location.reload();
+}
+
+async function arquivarMes(){
+
+ const mes =
+ document.getElementById("mesArquivo").value;
+
+ await fetch("/marketplace/archive",{
+   method:"POST",
+   headers:{
+     "Content-Type":"application/json",
+     Authorization:"Bearer "+token
+   },
+   body:JSON.stringify({mes})
+ });
+
+ alert("Mês arquivado ✔");
 }
 
 </script>
