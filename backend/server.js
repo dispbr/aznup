@@ -114,6 +114,30 @@ async function criarTabelaMarketplace(){
   );
   `);
 
+  await pool.query(`
+CREATE TABLE IF NOT EXISTS marketplace(
+  id SERIAL PRIMARY KEY,
+
+  marketplace VARCHAR(100),
+  pedido VARCHAR(100),
+  status VARCHAR(100),
+
+  data_pedido DATE,
+
+  sku_pai VARCHAR(150),
+  variacao VARCHAR(150),
+
+  preco_anunciado NUMERIC DEFAULT 0,
+  comissao NUMERIC DEFAULT 0,
+  frete NUMERIC DEFAULT 0,
+  valor_liquido NUMERIC DEFAULT 0,
+
+  arquivado BOOLEAN DEFAULT false,
+  mes_arquivo VARCHAR(20)
+);
+`);
+
+
   console.log("MARKETPLACE DB OK");
 }
 
