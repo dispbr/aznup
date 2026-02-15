@@ -1,0 +1,15 @@
+{
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "CockroachDB",
+            "name": "rende",
+            "database": "postgresql://sistema_db_34wu_user:sedDzlOHJrisy3XdnA2eZ7LRSTb44mfc@dpg-d66chcvpm1nc73b8kd50-a.oregon-postgres.render.com/sistema_db_34wu",
+            "username": "sistema_db_34wu_user",
+            "password": "sedDzlOHJrisy3XdnA2eZ7LRSTb44mfc"
+        }
+    ]
+}

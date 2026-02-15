@@ -1,33 +1,115 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <meta charset="UTF-8">
-  <title>Importar do Marketplace</title>
-  <link rel="stylesheet" href="importar_marketplace.css">
+<meta charset="UTF-8">
+<title>Importar do Marketplace</title>
+<link rel="stylesheet" href="importar_marketplace.css">
 </head>
+
 <body>
 
 <main class="bg">
-  <section class="card">
+<section class="card">
 
-    <!-- Título -->
-    <h2 class="title">← Importar do Marketplace</h2>
+<h2 class="title">📦 Importar do Marketplace</h2>
 
-    <!-- Descrição -->
-    <p class="subtitle">
-      Selecione um arquivo CSV com formato: Nome | Preço | Quantidade
-    </p>
+<p class="subtitle">
+Selecione um CSV com colunas:
+<strong>Nome | Preço | Quantidade</strong>
+</p>
 
-    <!-- Upload -->
-    <div class="upload-box">
-      <input type="file" accept=".csv">
-    </div>
+<!-- UPLOAD -->
+<div class="upload-box">
 
-    <!-- Botão -->
-    <button class="btn-submit">Importar Marketplace</button>
+  <input type="file"
+         id="marketFile"
+         accept=".csv">
 
-  </section>
+</div>
+
+<!-- PROGRESS -->
+<div id="progressBox" style="
+display:none;
+margin-top:10px;
+background:#eee;
+height:20px;
+border-radius:10px;
+overflow:hidden;
+">
+
+  <div id="progressBar" style="
+  height:100%;
+  width:0%;
+  background:#22c55e;
+  transition:0.3s;
+  "></div>
+
+</div>
+
+<p id="progressText"></p>
+
+<!-- BOTÃO -->
+<button class="btn-submit" onclick="importarMarketplace()">
+Importar Marketplace
+</button>
+
+</section>
 </main>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+if(!token){
+  location.href="login.html";
+}
+
+/* ================= IMPORTAR MARKETPLACE ================= */
+
+async function importarMarketplace(){
+
+  const file =
+    document.getElementById("marketFile").files[0];
+
+  if(!file){
+    alert("Selecione um arquivo CSV");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file",file);
+
+  progressBox.style.display="block";
+  progressBar.style.width="0%";
+  progressText.innerText="Importando...";
+
+  const res = await fetch(
+    "/marketplace/import",
+    {
+      method:"POST",
+      headers:{
+        Authorization:"Bearer "+token
+      },
+      body:formData
+    }
+  );
+
+  const data = await res.json();
+
+  if(data.success){
+
+    progressBar.style.width="100%";
+    progressText.innerText=
+      "✔ "+data.total+" produtos importados";
+
+    alert("Importação finalizada 🚀");
+
+  }else{
+    alert(data.error || "Erro importar");
+  }
+}
+
+</script>
 
 </body>
 </html>
