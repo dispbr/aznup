@@ -1,51 +1,609 @@
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
   <meta charset="UTF-8">
   <title>Importar Notas Fiscais</title>
   <link rel="stylesheet" href="importar_notas.css">
+  <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="layout.css">
 </head>
+
 <body>
+  <div id="menuTopo"></div>
 
-<main class="bg">
-  <section class="card">
+  <main class="bg">
+    <section class="card">
 
-    <!-- Título -->
-    <h2 class="title">← Importar Notas Fiscais (XML)</h2>
-    <p class="subtitle">
-      Selecione um ou mais arquivos XML de NF-e/NFC-e para importar.
-    </p>
+      <!-- TÍTULO -->
+      <h2 class="title">📄 Importar Notas Fiscais (XML)</h2>
 
-    <!-- Upload -->
-    <div class="upload-box">
-      <input type="file" multiple accept=".xml">
-    </div>
+      <p class="subtitle">
+        Selecione um ou mais arquivos XML de NF-e/NFC-e para importar.
+      </p>
 
-    <!-- Botão importar -->
-    <button class="btn-submit">Importar Notas Fiscais</button>
+      <!-- UPLOAD -->
+      <div class="upload-box">
+        <input type="file" id="xmlInput" multiple accept=".xml" style="display:none" onchange="mostrarArquivo(this)">
 
-    <!-- Separador -->
-    <hr>
-
-    <!-- Notas importadas -->
-    <h3 class="section-title">📄 Notas Fiscais Importadas</h3>
-
-    <!-- Filtros -->
-    <div class="filters">
-
-      <div>
-        <label>🔎 Nº Pedido</label>
-        <input placeholder="Digite o número do pedido...">
+        <div class="upload-erp" onclick="xmlInput.click()">
+          📂 Selecionar arquivos XML
+          <span id="nomeArquivo"></span>
+        </div>
+      </div>
+      <div class="acoes-barra">
+        <button class="btn-top" onclick="salvarNoBanco()"> 💾 Salvar no Banco</button>
+        <button class="btn-top" onclick="apagarTudoNotas()"> 🗑 Apagar Tudo</button>
       </div>
 
-      <div>
-        <label>📦 Código Produto</label>
-        <input placeholder="Digite o código do produto...">
+
+      <!-- BOTÃO IMPORTAR -->
+      <button class="btn-submit" onclick="importarNotas()">
+        Importar Notas Fiscais
+      </button>
+
+      <hr>
+
+      <!-- NOTAS IMPORTADAS -->
+      <h3 class="section-title">📄 Notas Fiscais Importadas</h3>
+
+      <!-- FILTROS -->
+      <div class="filters">
+
+        <div>
+          <label>🔎 Nº Pedido</label>
+          <input id="filtroPedido" oninput="filtrarNotas()" placeholder="Digite o número do pedido...">
+        </div>
+
+        <div>
+          <label>📦 Código Produto</label>
+          <input id="filtroProduto" oninput="filtrarNotas()" placeholder="Digite o código do produto...">
+        </div>
+
+        <div>
+          <label>👤 Destinatário</label>
+          <input id="filtroDestinatario" oninput="filtrarNotas()" placeholder="Digite o nome do destinatário...">
+        </div>
+
+
+
       </div>
 
-      <div>
-        <label>👤 Destinatário</label>
-        <input placeholder="Digite o nome do destinatário...">
+      <!-- TABELA -->
+      <div class="table-preview">
+
+        <table class="tabela">
+
+          <thead>
+            <tr>
+              <th>MPlace</th>
+              <th>NF</th>
+              <th>Pedido</th>
+              <th>Emissão</th>
+              <th>Dest.</th>
+              <th>Produto SKU</th>
+              <th>Qtd.</th>
+              <th>V. Un.</th>
+              <th>V. Total</th>
+              <th>Desconto</th>
+              <th>Frete</th>
+              <th>Total NF</th>
+            </tr>
+          </thead>
+
+
+          <tbody id="previewBody">
+          </tbody>
+
+        </table>
+
       </div>
 
-      <button class="btn-
+
+
+    </section>
+  </main>
+
+  <script>
+
+
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      location.href = "login.html";
+    }
+    let notasImportadas = [];
+    let notasVisiveis = [];
+    async function fetchAuth(url, options = {}) {
+
+      options.headers = {
+        ...(options.headers || {}),
+        Authorization: "Bearer " + token
+      };
+
+      const res = await fetch(url, options);
+
+      if (res.status === 401 || res.status === 403) {
+
+        localStorage.removeItem("token");
+
+        alert("Sessão expirada");
+
+        location.href = "login.html";
+
+        return null;
+      }
+
+      return res;
+    }
+
+
+
+
+    /* ================= MAPA XML ================= */
+
+    const MAP_XML = {
+
+      mplace: "",
+
+      nf: "nNF",
+      emissao: "dhEmi",
+      destinatario: "xNome",
+
+      produtoSku: "cProd",
+
+      qtd: "qCom",
+      vUn: "vUnCom",
+      vTotal: "vProd",
+
+      desconto: "vDesc",
+
+      frete: "vFrete",
+      totalNF: "vNF"
+    };
+
+    /* ================= HELPERS ================= */
+
+    function lerTag(parent, tag) {
+
+      if (!parent) return "";
+
+      const els = parent.getElementsByTagName("*");
+
+      for (const el of els) {
+
+        if (el.localName === tag) {
+          return el.textContent;
+        }
+      }
+
+      return "";
+    }
+
+
+    /* ================= IMPORTAR ================= */
+
+    async function importarNotas() {
+
+      const input = document.getElementById("xmlInput");
+      const arquivos = Array.from(input.files);
+
+      if (!arquivos.length) {
+        alert("Selecione XML");
+        return;
+      }
+
+      notasImportadas = [];
+
+      for (const arq of arquivos) {
+
+        // lê o arquivo corretamente
+        const texto = await arq.text();
+
+
+        const xml =
+          new DOMParser()
+            .parseFromString(texto, "text/xml");
+
+        // valida XML
+        if (xml.getElementsByTagName("parsererror").length) {
+          alert("XML inválido");
+          continue;
+        }
+
+        lerXML(xml);
+      }
+
+      notasVisiveis = [...notasImportadas];
+
+      renderTabela();
+    }
+
+    function extrairPedido(texto) {
+
+      if (!texto) return "";
+
+      const match =
+        texto.match(/N\s*Pedido\s*Loja:\s*([A-Z0-9]+)/i);
+
+      return match ? match[1].trim() : "";
+    }
+
+
+
+    /* ================= LER XML ================= */
+
+    function lerXML(xml) {
+      console.log("PEDIDO EXTRAIDO:", pedido);
+      const infIntermed =
+        xml.getElementsByTagName("infIntermed")[0];
+
+      const cnpjIntermed =
+        lerTag(infIntermed, "CNPJ");
+
+      const ide =
+        xml.getElementsByTagName("ide")[0];
+
+      const dest =
+        xml.getElementsByTagName("dest")[0];
+
+      const total =
+        xml.getElementsByTagName("ICMSTot")[0];
+
+      const mplace =
+        detectarMarketplacePorCNPJ(cnpjIntermed);
+
+      const nf =
+        xml.querySelector("ide > nNF")?.textContent || "";
+
+      const emissao =
+        xml.querySelector("ide > dhEmi")
+          ?.textContent?.split("T")[0] || "";
+
+      const destinatario =
+        xml.querySelector("dest > xNome")
+          ?.textContent || "";
+
+      const frete =
+        xml.querySelector("ICMSTot > vFrete")
+          ?.textContent || 0;
+
+      const totalNF =
+        xml.querySelector("ICMSTot > vNF")
+          ?.textContent || 0;
+
+      const itens =
+        xml.getElementsByTagName("det");
+
+      const infAdic =
+        xml.getElementsByTagName("infAdic")[0];
+
+      const infoComplementar =
+        lerTag(infAdic, "infCpl");
+
+      const pedido =
+        extrairPedido(infoComplementar);
+
+      for (const item of itens) {
+
+        const prod =
+          item.getElementsByTagName("prod")[0];
+
+        if (!prod) continue;
+
+        const produtoSku =
+          prod.querySelector("cProd")?.textContent || "";
+
+        const qtd =
+          Number(lerTag(prod, "qCom") || 1);
+
+        const vTotal =
+          Number(lerTag(prod, "vProd") || 0);
+
+        const vUn =
+          Number(
+            lerTag(prod, "vUnCom") ||
+            (vTotal / qtd)
+          );
+
+        const desconto =
+          Number(lerTag(prod, "vDesc") || 0);
+
+        // ⭐ SALVA CORRETAMENTE
+        // evita duplicidade (NF + SKU)
+        const existe = notasImportadas.some(n =>
+          n.nf === nf &&
+          n.produtoSku === produtoSku
+        );
+
+        if (!existe) {
+
+          notasImportadas.push({
+            mplace,
+            pedido,
+            nf,
+            emissao,
+            destinatario,
+            produtoSku,
+            qtd,
+            vUn,
+            vTotal,
+            desconto,
+            frete,
+            totalNF
+          });
+
+        }
+      }
+    }
+
+
+    /* ================= RENDER TABELA ================= */
+
+    function renderTabela() {
+
+      let html = "";
+
+      notasVisiveis.forEach(r => {
+
+        html += `
+    <tr>
+      <td>${r.mplace || ""}</td>
+      <td>${r.nf || ""}</td>
+      <td>${r.pedido || ""}</td>  
+      <td>${formatarData(r.emissao)}</td>
+      <td>${r.destinatario || ""}</td>
+      <td>${r.produtoSku || ""}</td>
+      <td>${r.qtd || 0}</td>
+      <td>R$ ${Number(r.vUn || 0).toFixed(2)}</td>
+      <td>R$ ${Number(r.vTotal || 0).toFixed(2)}</td>
+      <td>R$ ${Number(r.desconto || 0).toFixed(2)}</td>
+      <td>R$ ${Number(r.frete || 0).toFixed(2)}</td>
+      <td>R$ ${Number(r.totalNF || 0).toFixed(2)}</td>
+    </tr>`;
+      });
+
+      document.getElementById("previewBody").innerHTML = html;
+    }
+
+    async function carregarDoBanco() {
+
+      const res = await fetchAuth("/notas/list");
+      if (!res) return;
+
+      const dados = await res.json();
+
+      // ⭐ CONVERTE NOMES DO BANCO → FRONT
+      notasImportadas = dados.map(n => ({
+
+        mplace: n.marketplace,
+        nf: n.nota_fiscal,
+        pedido: n.pedido,
+        emissao: n.data_emissao,
+        destinatario: n.destinatario,
+
+        produtoSku: n.produto_sku,
+        qtd: n.quantidade,
+
+        vUn: n.valor_unitario,
+        vTotal: n.valor_total,
+
+        desconto: n.valor_desconto,
+        frete: n.valor_frete,
+        totalNF: n.valor_total_nf
+      }));
+
+      notasVisiveis = [...notasImportadas];
+
+      renderTabela();
+    }
+
+
+    function filtrarNotas() {
+
+      const pedido =
+        document.getElementById("filtroPedido")
+          .value.toLowerCase();
+
+      const produto =
+        document.getElementById("filtroProduto")
+          .value.toLowerCase();
+
+      const destinatario =
+        document.getElementById("filtroDestinatario")
+          .value.toLowerCase();
+
+      notasVisiveis = notasImportadas.filter(n => {
+
+        return (
+          (!pedido ||
+            String(n.nf || "")
+              .toLowerCase()
+              .includes(pedido))
+
+          &&
+
+          (!produto ||
+            String(n.produtoSku || "")
+              .toLowerCase()
+              .includes(produto))
+
+          &&
+
+          (!destinatario ||
+            String(n.destinatario || "")
+              .toLowerCase()
+              .includes(destinatario))
+        );
+      });
+
+      renderTabela();
+    }
+
+
+    function formatarData(data) {
+
+      if (!data) return "";
+
+      const d = new Date(data);
+
+      if (isNaN(d)) return "";
+
+      return String(d.getDate()).padStart(2, "0") + "/" +
+        String(d.getMonth() + 1).padStart(2, "0") + "/" +
+        d.getFullYear();
+    }
+
+    async function apagarTudoNotas() {
+
+      if (!confirm("Apagar TODAS as notas fiscais?"))
+        return;
+
+      const res = await fetchAuth(
+        "/notas/delete-all",
+        {
+          method: "POST"
+        }
+      );
+
+      if (!res) return;
+
+      const data = await res.json();
+
+      if (data.success) {
+
+        alert("Notas apagadas ✔");
+
+        notasImportadas = [];
+        notasVisiveis = [];
+        renderTabela();
+        carregarDoBanco();
+      }
+    }
+
+    function detectarMarketplacePorCNPJ(cnpj) {
+
+      if (!cnpj) return "";
+
+      // remove caracteres
+      cnpj = cnpj.replace(/\D/g, "");
+
+      if (cnpj === "45814425000172")
+        return "SHEIN";
+
+      if (cnpj === "35635824000112")
+        return "SHOPEE";
+
+      return "OUTRO";
+    }
+
+
+    window.onload = () => {
+
+      carregarDoBanco();
+
+    };
+
+    async function salvarNoBanco() {
+
+      console.log("Notas para salvar:", notasImportadas);
+
+      if (notasImportadas.length === 0) {
+        alert("Nenhuma nota para salvar");
+        return;
+      }
+      console.log("ENVIANDO:", notasImportadas[0]);
+      const res = await fetchAuth(
+        "/notas/import",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            notas: notasImportadas
+          })
+        }
+      );
+
+      if (!res) return;
+
+      const data = await res.json();
+
+      if (data.success) {
+        alert("✔ Notas salvas no banco");
+
+        carregarDoBanco();
+      }
+    }
+
+
+
+
+
+
+
+
+
+
+    fetch("menu.html")
+      .then(r => r.text())
+      .then(html => {
+        document.getElementById("menuTopo").innerHTML = html;
+
+        ativarMenu();
+        carregarUsuario();
+      });
+
+    function ativarMenu() {
+
+      const pagina =
+        location.pathname.split("/").pop();
+
+      document.querySelectorAll(".menu-btn")
+        .forEach(btn => {
+          if (btn.getAttribute("href") === pagina)
+            btn.classList.add("active");
+        });
+    }
+
+
+    function carregarUsuario() {
+
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      try {
+
+        const payload =
+          JSON.parse(atob(token.split(".")[1]));
+
+        const nome =
+          payload.nome ||
+          payload.usuario ||
+          payload.username ||
+          "Usuário";
+
+        const el = document.getElementById("userNome");
+
+        if (el) el.innerText = "👤 " + nome;
+
+      } catch (e) {
+        console.log("Token inválido");
+      }
+    }
+
+
+    function logout() {
+      localStorage.removeItem("token");
+      location.href = "login.html";
+    }
+
+
+  </script>
+
+</body>
+
+</html>

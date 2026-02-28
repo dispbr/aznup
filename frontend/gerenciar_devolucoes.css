@@ -31,12 +31,7 @@ body {
   color: #0b1f3a;
 }
 
-/* Grid formulário */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 24px;
-}
+
 
 label {
   font-size: 13px;
@@ -60,10 +55,6 @@ textarea {
   resize: none;
 }
 
-/* Campo grande */
-.full {
-  grid-column: 1 / -1;
-}
 
 /* Busca pedido */
 .search-row {
@@ -100,4 +91,86 @@ textarea {
   margin-top: 26px;
   font-size: 16px;
   color: #0b1f3a;
+}
+
+
+.table-preview{
+  overflow:auto;
+  border-radius:10px;
+}
+
+.tabela{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+
+.tabela thead{
+  background:#0b1f3a;
+  color:white;
+}
+
+.tabela th{
+  padding:12px;
+  text-align:left;
+  white-space:nowrap;
+}
+
+.tabela td{
+  padding:10px;
+  border-bottom:1px solid #e5e5e5;
+}
+
+.tabela tbody tr:hover{
+  background:#f4f7fb;
+}
+
+/* ============================= */
+/* GRID DEVOLUÇÕES CORRIGIDA */
+/* ============================= */
+
+.form-grid{
+  display:grid !important;
+  grid-template-columns: 1fr 1fr 420px !important;
+  gap:20px;
+  align-items:start;
+}
+
+/* campos grandes */
+.form-grid .full{
+  grid-column:1 / span 2 !important;
+}
+
+/* coluna lateral da foto */
+.foto-box{
+  grid-column:3 !important;
+  grid-row:1 / span 10 !important;
+
+  display:flex;
+  flex-direction:column;
+}
+
+/* área upload */
+.upload-area{
+  width:100%;
+  height:520px;
+
+  border:2px dashed #cfcfcf;
+  border-radius:12px;
+  background:#fafafa;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  cursor:pointer;
+  overflow:hidden;
+}
+
+/* preview imagem */
+.preview-img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:none;
 }

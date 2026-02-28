@@ -1,88 +1,267 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <meta charset="UTF-8">
-  <title>Impostos - Simples Nacional</title>
-  <link rel="stylesheet" href="impostos_simples.css">
+<meta charset="UTF-8">
+<title>Impostos - Simples Nacional</title>
+
+<link rel="stylesheet" href="impostos_simples.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="global.css">
+<link rel="stylesheet" href="layout.css">
+
 </head>
+
+
+
+<script>
+
+async function calcularImpostos(){
+
+  const dataInicial =
+    document.getElementById("dataInicial").value || null;
+
+  const dataFinal =
+    document.getElementById("dataFinal").value || null;
+
+  /* ===== FETCH ===== */
+
+  const response = await fetch(
+    "http://localhost:3001/impostos",
+    {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":
+          "Bearer " + localStorage.getItem("token")
+      },
+      body:JSON.stringify({
+        dataInicial,
+        dataFinal
+      })
+    }
+  );
+
+  const dados = await response.json();
+
+  /* ===== MOSTRAR RESULTADO ===== */
+
+  const cards =
+    document.querySelectorAll(".summary-card strong");
+
+  cards[0].innerText =
+    "R$ " + dados.faturamento.toFixed(2);
+
+  cards[1].innerText =
+    "R$ " + dados.base.toFixed(2);
+
+  cards[2].innerText =
+    dados.aliquota + "%";
+
+  cards[3].innerText =
+    "R$ " + dados.imposto.toFixed(2);
+
+}
+
+</script>
+
+
+
+
+
+
 <body>
 
+<div id="menuTopo"></div>
+
 <main class="bg">
-  <section class="card">
+<section class="card">
 
-    <!-- Título -->
-    <h2 class="title">← Impostos – Simples Nacional</h2>
-    <p class="subtitle">
-      Cálculo de impostos baseado nas notas fiscais emitidas.
-    </p>
+<h2 class="title">← Impostos – Simples Nacional</h2>
 
-    <!-- Filtros -->
-    <div class="form-grid">
+<p class="subtitle">
+Cálculo de impostos baseado nas notas fiscais emitidas.
+</p>
 
-      <div>
-        <label>Período Inicial</label>
-        <input type="date">
-      </div>
+<!-- ================= FILTROS ================= -->
 
-      <div>
-        <label>Período Final</label>
-        <input type="date">
-      </div>
+<div class="form-grid">
 
-      <div>
-        <label>CNPJ</label>
-        <input placeholder="00.000.000/0001-00">
-      </div>
+<div>
+<label>Período Inicial</label>
+<input type="date" id="dataInicial">
+</div>
 
-      <div>
-        <label>Regime</label>
-        <input value="Simples Nacional" disabled>
-      </div>
+<div>
+<label>Período Final</label>
+<input type="date" id="dataFinal">
+</div>
 
-    </div>
+<div>
+<label>CNPJ</label>
+<input placeholder="00.000.000/0001-00">
+</div>
 
-    <!-- Botão -->
-    <button class="btn-submit">Calcular Impostos</button>
+<div>
+<label>Regime</label>
+<input value="Simples Nacional" disabled>
+</div>
 
-    <!-- Resumo -->
-    <h3 class="section-title">📊 Resumo do Período</h3>
+</div>
 
-    <div class="summary-grid">
+<button class="btn-submit" onclick="calcularImpostos()">
+Calcular Impostos
+</button>
 
-      <div class="summary-card">
-        <span>Total Faturado</span>
-        <strong>R$ 0,00</strong>
-      </div>
+<!-- ================= RESUMO ================= -->
 
-      <div class="summary-card">
-        <span>Base de Cálculo</span>
-        <strong>R$ 0,00</strong>
-      </div>
+<h3 class="section-title">📊 Resumo do Período</h3>
 
-      <div class="summary-card">
-        <span>Alíquota (%)</span>
-        <strong>0,00%</strong>
-      </div>
+<div class="summary-grid">
 
-      <div class="summary-card highlight">
-        <span>Imposto a Pagar</span>
-        <strong>R$ 0,00</strong>
-      </div>
+<div class="summary-card">
+<span>Total Faturado</span>
+<strong>R$ 0,00</strong>
+</div>
 
-    </div>
+<div class="summary-card">
+<span>Base de Cálculo</span>
+<strong>R$ 0,00</strong>
+</div>
 
-    <!-- Detalhamento -->
-    <h3 class="section-title">📋 Detalhamento por Tributo</h3>
+<div class="summary-card">
+<span>Alíquota (%)</span>
+<strong>0,00%</strong>
+</div>
 
-    <div class="table">
+<div class="summary-card highlight">
+<span>Imposto a Pagar</span>
+<strong>R$ 0,00</strong>
+</div>
 
-      <div class="row header">
-        <span>Tributo</span>
-        <span>Base (R$)</span>
-        <span>Alíquota</span>
-        <span>Valor (R$)</span>
-      </div>
+</div>
 
-      <div class="row">
-        <span>IRPJ</span>
-        <span
+<!-- ================= DETALHAMENTO ================= -->
+
+<h3 class="section-title">📋 Detalhamento por Tributo</h3>
+
+<div class="table">
+
+<div class="row header">
+<span>Tributo</span>
+<span>Base (R$)</span>
+<span>Alíquota</span>
+<span>Valor (R$)</span>
+</div>
+
+<div class="row">
+<span>IRPJ</span>
+<span>R$ 0,00</span>
+<span>0%</span>
+<span>R$ 0,00</span>
+</div>
+
+</div>
+
+</section>
+</main>
+
+<!-- ================= SCRIPT ================= -->
+
+<script>
+
+function carregarUsuario(){
+
+  const token = localStorage.getItem("token");
+  if(!token) return;
+
+  try{
+    const payload =
+      JSON.parse(atob(token.split(".")[1]));
+
+    const nome =
+      payload.nome ||
+      payload.usuario ||
+      payload.username ||
+      "Usuário";
+
+    const el = document.getElementById("userNome");
+
+    if(el) el.innerText = "👤 " + nome;
+
+  }catch(e){
+    console.log("Token inválido");
+  }
+}
+
+
+
+
+async function calcularImpostos(){
+
+const dataInicial =
+  document.getElementById("dataInicial").value || null;
+
+const dataFinal =
+  document.getElementById("dataFinal").value || null;
+
+await fetch("http://localhost:3001/impostos",{
+  method:"POST",
+  headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+localStorage.getItem("token")
+  },
+  body:JSON.stringify({
+    dataInicial,
+    dataFinal
+  })
+});
+
+
+const dados = await r.json();
+
+/* ===== MOSTRAR RESULTADO ===== */
+
+document.querySelectorAll(".summary-card strong")[0]
+.innerText = "R$ "+dados.faturamento.toFixed(2);
+
+document.querySelectorAll(".summary-card strong")[1]
+.innerText = "R$ "+dados.base.toFixed(2);
+
+document.querySelectorAll(".summary-card strong")[2]
+.innerText = dados.aliquota+"%";
+
+document.querySelectorAll(".summary-card strong")[3]
+.innerText = "R$ "+dados.imposto.toFixed(2);
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== MENU ERP PRO ===== */
+
+fetch("menu.html")
+.then(r=>r.text())
+.then(html=>{
+  document.getElementById("menuTopo").innerHTML = html;
+  carregarUsuario();
+});
+
+function logout(){
+  localStorage.removeItem("token");
+  location.href = "login.html";
+}
+
+</script>
+
+</body>
+</html>

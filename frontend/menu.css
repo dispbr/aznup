@@ -1,0 +1,101 @@
+/* =========================
+   MENU ERP PRO
+========================= */
+
+.menu-wrapper{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  z-index:9999;
+}
+
+/* MENU PRINCIPAL */
+
+.menu-topo{
+  background:#0b1f3a;
+  height:70px;
+
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+
+  padding:0 25px;
+  box-shadow:0 3px 12px rgba(0,0,0,.25);
+}
+
+/* ---------- LEFT ---------- */
+
+.menu-left{
+  display:flex;
+  gap:10px;
+}
+
+/* BOTÕES MENU */
+
+.menu-btn{
+  background:#132c52;
+  color:white;
+  text-decoration:none;
+
+  padding:10px 18px;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:600;
+
+  border:1px solid rgba(255,255,255,.15);
+
+  transition:.25s;
+}
+
+.menu-btn:hover{
+  background:#1f4c8a;
+  transform:translateY(-2px);
+}
+
+/* Página ativa */
+.menu-btn.active{
+  background:#2d7cff;
+  border:1px solid white;
+}
+
+/* ---------- RIGHT (USUÁRIO) ---------- */
+
+.menu-right{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  color:white;
+}
+
+#userNome{
+  background:#132c52;
+  padding:8px 14px;
+  border-radius:8px;
+  font-weight:600;
+}
+
+/* BOTÃO SAIR */
+
+.logout-btn{
+  background:#ef4444;
+  border:none;
+  color:white;
+  padding:8px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:600;
+}
+
+.logout-btn:hover{
+  background:#dc2626;
+}
+
+/* =========================
+   ESPAÇO DO MENU FIXO
+========================= */
+
+body{
+  margin:0;
+  padding-top:70px; /* altura exata menu */
+}

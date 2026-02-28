@@ -24,15 +24,18 @@ app.post("/login", (req, res) => {
       return res.status(401).json({ erro: "Senha inválida" });
 
     const token = jwt.sign(
-      { id: user.id, usuario: user.usuario, nivel: user.nivel },
-      SECRET,
-      { expiresIn: "30m" } // expira em 30 minutos
-    );
-
+  {
+    id: user.id,
+    usuario: user.usuario,   // ✅ ADICIONAR
+    role: user.nivel
+  },
+  SECRET,
+  { expiresIn: "30m" }
+);
     res.json({ token });
   });
 });
 
-app.listen(3000, () =>
-  console.log("Servidor rodando em http://localhost:3000")
+app.listen(3002, () =>
+  console.log("Servidor rodando em http://localhost:3002")
 );

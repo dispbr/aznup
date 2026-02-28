@@ -1,55 +1,43 @@
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
 <meta charset="UTF-8">
 <title>Importar Marketplace</title>
 <link rel="stylesheet" href="importar_marketplace.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="global.css">
+<link rel="stylesheet" href="layout.css">
 
-<style>
-.upload-box{
-  border:2px dashed #aaa;
-  border-radius:12px;
-  padding:40px;
-  text-align:center;
-  cursor:pointer;
-  transition:.3s;
-}
-.upload-box:hover{
-  border-color:#22c55e;
-  background:#f0fff4;
-}
-.table-preview{
-  margin-top:20px;
-  max-height:320px;
-  overflow:auto;
-}
-.tabela{
-  width:100%;
-  border-collapse:collapse;
-}
-.tabela th,.tabela td{
-  padding:8px;
-  white-space:nowrap;
-}
-</style>
 </head>
 
 <body>
+  <div id="menuTopo"></div>
+
 
 <main class="bg">
 <section class="card">
 
 <h2 class="title">📦 Importar Pedidos Marketplace</h2>
 
-<p class="subtitle">
-Arquivo XLSX contendo:<br>
-MARKETPLACE | PEDIDO | STATUS | DATA PEDIDO | SKU PAI |
-VARIAÇÃO | PREÇO ANUNCIADO | COMISSÃO | FRETE | VALOR LÍQUIDO
-</p>
+<div class="upload-box">
+  <input
+type="file"
+id="fileInput"
+multiple
+accept=".xlsx,.xls"
+style="display:none"
+onchange="selecionarArquivo(event)"
+>
 
-<div class="upload-box"
-onclick="document.getElementById('fileInput').click()">
-📂 Clique para selecionar arquivo XLSX
+<div class="upload-erp upload-topo" onclick="fileInput.click()">
+  📂 Selecionar arquivo em Excel
+  <span id="nomeArquivo"></span>
+  
+</div>
+<div class="barra-acoes"></div>
+<!-- <div class="upload-box" onclick="fileInput.click()">
+📂 Selecionar arquivo XLSX
 </div>
 
 <input type="file"
@@ -57,28 +45,71 @@ id="fileInput"
 accept=".xlsx,.xls"
 style="display:none"
 onchange="selecionarArquivo(event)">
+-->
 
-<div id="arquivoNome" style="margin-top:10px;"></div>
-<button class="btn red" onclick="apagarMarketplace()">
-🗑 Apagar Tudo
-</button>
+<!-- <div id="arquivoNome"></div>MESES -->
+<div id="arquivoNome"></div>
+<div class="acoes-barra">
+<br>
+<button  class="acao" onclick="apagarMarketplace()">🗑 Apagar Tudo</button>
+<button  class="acao" onclick="salvarNoBanco()">💾 Salvar no Banco</button>
+<button  class="acao" onclick="importarMarketplace()">📦 Importar Marketplace</button>
+<button  class="acao" onclick="arquivarMes()"> 📁 Arquivar</button>
+<button  class="acao" onclick="desfazerArquivamento()">↩️ Desfazer</button><div style="display:flex; gap:10px; margin-bottom:15px;">
 
 
-<button class="btn-submit" onclick="importarMarketplace()">
-Importar Marketplace
-</button>
+
+  <select id="filtroMes" class="acao" onchange="filtrarMesAno()"></select>
+  <select id="filtroAno" class="acao" onchange="filtrarMesAno()"></select>
+
+  <label class="check-acao">
+    <input type="checkbox" id="ignorarCancelados" onchange="filtrarMesAno()" checked > Ocultar Cancelados </label>
+</div>
+
+<div style="
+display:flex;
+gap:10px;
+margin-top:10px;
+">
+</div>
+  
+
+
+
+
 
 <div style="margin-top:15px;">
 <div style="background:#eee;height:20px;border-radius:10px;">
 <div id="progressBar"
-style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
-</div>
+style="height:20px;width:0%;background:#22c55e;"></div>
 </div>
 <div id="progressText"></div>
 </div>
+<!-- ===== BUSCAS MARKETPLACE ===== -->
+<div class="filtros-marketplace">
 
+  <div class="campo-busca">
+    <label>🔎 Nº Pedido</label>
+    <input id="buscaPedido"
+           placeholder="Digite o número do pedido...">
+  </div>
+
+  <div class="campo-busca">
+    <label>📦 Código Produto</label>
+    <input id="buscaSku"
+           placeholder="Digite o código do produto...">
+  </div>
+
+  <div class="campo-busca">
+    <label>👤 Destinatário</label>
+    <input id="buscaDestinatario"
+           placeholder="Digite o nome do destinatário...">
+  </div>
+
+</div>
 <div class="table-preview">
 <table class="tabela">
+
 <thead>
 <tr>
 <th>Marketplace</th>
@@ -93,27 +124,20 @@ style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
 <th>Valor Líquido</th>
 </tr>
 </thead>
+
 <tbody id="previewBody"></tbody>
+
 </table>
 </div>
-<button onclick="arquivarMes()">
-📁 Arquivar Mês
-</button>
 
-<select id="mesArquivo">
-<option>01</option>
-<option>02</option>
-<option>03</option>
-<option>04</option>
-<option>05</option>
-<option>06</option>
-<option>07</option>
-<option>08</option>
-<option>09</option>
-<option>10</option>
-<option>11</option>
-<option>12</option>
-</select>
+<div id="dashboardResumo"
+style="
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:12px;
+margin-top:20px;">
+</div>
+
 
 </section>
 </main>
@@ -121,74 +145,232 @@ style="height:20px;width:0%;background:#22c55e;border-radius:10px;">
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
 <script>
+async function fetchAuth(url, options = {}){
 
+  options.headers = {
+    ...(options.headers || {}),
+    Authorization: "Bearer " + token
+  };
+
+  const res = await fetch(url, options);
+
+  // 🔥 TOKEN EXPIRADO
+  if(res.status === 401 || res.status === 403){
+
+    localStorage.removeItem("token");
+
+    alert("Sessão expirada. Faça login novamente.");
+
+    location.href = "login.html";
+
+    return null;
+  }
+
+  return res;
+}
 const token = localStorage.getItem("token");
 if(!token) location.href="login.html";
 
-let arquivoSelecionado=null;
+const arquivoNome = document.getElementById("arquivoNome");
+const previewBody = document.getElementById("previewBody");
+const dashboardResumo = document.getElementById("dashboardResumo");
+const progressText = document.getElementById("progressText");
+const fileInput = document.getElementById("fileInput");
 
-/* ========= SELECT ========= */
+let arquivoSelecionado = null;
 
-function selecionarArquivo(event){
+/* ===== UTIL ===== */
 
-  arquivoSelecionado = event.target.files[0];
+function money(v){
+  return Number(v || 0).toFixed(2);
+}
+
+function safe(v){
+  return Number(v || 0);
+}
+
+function formatarData(data){
+
+  if(!data) return "";
+
+  // se vier yyyy-mm-dd
+  if(typeof data === "string" && data.includes("-")){
+    const p = data.split("T")[0].split("-");
+    return `${p[2]}/${p[1]}/${p[0]}`;
+  }
+
+  const d = new Date(data);
+
+  if(isNaN(d)) return "";
+
+  return String(d.getDate()).padStart(2,"0") + "/" +
+         String(d.getMonth()+1).padStart(2,"0") + "/" +
+         d.getFullYear();
+}
+
+
+function excelDateToJSDate(v){
+
+  if(!v) return "";
+
+  if(typeof v==="number"){
+    const d = new Date((v-25569)*86400*1000);
+    return d.toLocaleDateString("pt-BR");
+  }
+
+  const d = new Date(v);
+  if(isNaN(d)) return "";
+
+  return d.toLocaleDateString("pt-BR");
+}
+
+/* ===== ARQUIVO ===== */
+
+function selecionarArquivo(e){
+
+  arquivoSelecionado = e.target.files[0];
   if(!arquivoSelecionado) return;
 
   arquivoNome.innerHTML =
-   "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
+    "Arquivo: <b>"+arquivoSelecionado.name+"</b>";
 
   previewXLSX();
 }
-
-/* ========= PREVIEW ========= */
 
 function previewXLSX(){
 
   const reader = new FileReader();
 
-  reader.onload = function(e){
+  reader.onload = e => {
 
     const data = new Uint8Array(e.target.result);
-    const workbook = XLSX.read(data,{type:"array"});
+    const wb = XLSX.read(data,{type:"array"});
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet,{defval:""});
+    // 🔥 AGRUPA POR DATA
+const grupos = agruparPorMes(rows);
 
-    const sheet =
-      workbook.Sheets[workbook.SheetNames[0]];
-
-    const rows =
-      XLSX.utils.sheet_to_json(sheet,{defval:""});
-
-    previewBody.innerHTML="";
+// 🔥 PREENCHE COMBOBOX
+preencherCombosAutomatico(grupos);
+    let html="";
 
     rows.slice(0,500).forEach(r=>{
 
-      previewBody.innerHTML += `
+      html += `
       <tr>
         <td>${r.MARKETPLACE||""}</td>
         <td>${r.PEDIDO||""}</td>
         <td>${r.STATUS||""}</td>
-        <td>${excelDateToJSDate(r["Data Pedido"])}</td>
+        <td>${excelDateToJSDate(r["DATA PEDIDO"]||r["Data Pedido"])}</td>
         <td>${r["SKU PAI"]||""}</td>
         <td>${r["VARIAÇÃO"]||""}</td>
-        <td>R$ ${formatMoney(r["Preço Anunciado"])}</td>
-        <td>R$ ${formatMoney(r["Comissão"])}</td>
-        <td>R$ ${formatMoney(r["Frete"])}</td>
-        <td>R$ ${formatMoney(r["Valor Líquido"])}</td>
+        <td>R$ ${money(r["Preço Anunciado"])}</td>
+        <td>R$ ${money(r["Comissão"])}</td>
+        <td>R$ ${money(r["Frete"])}</td>
+        <td>R$ ${money(r["Valor Líquido"])}</td>
       </tr>`;
     });
 
-    // 🔥 AUTO AJUSTE
-    autoResizeTabela();
+    previewBody.innerHTML = `
+    <tr>
+      <td colspan="10" style="text-align:center;color:#888;">
+        Selecione mês e ano para consultar
+      </td>
+    </tr>`;
+
+
   };
 
   reader.readAsArrayBuffer(arquivoSelecionado);
 }
 
-/* ========= IMPORT ========= */
+
+
+
+
+function agruparPorMes(rows){
+
+  const grupos = {};
+
+  rows.forEach(r => {
+
+    const data =
+      excelDateToJSDate(
+        r["DATA PEDIDO"] || r["Data Pedido"]
+      );
+
+    if(!data) return;
+
+    const [dia,mes,ano] = data.split("/");
+
+    const chave = `${mes}.${ano}`;
+
+    if(!grupos[chave])
+      grupos[chave] = [];
+
+    grupos[chave].push(data);
+  });
+
+  return grupos;
+}
+
+
+function preencherCombosAutomatico(grupos){
+
+  const filtroMes =
+    document.getElementById("filtroMes");
+
+  const filtroAno =
+    document.getElementById("filtroAno");
+
+  const mesesNome = [
+    "Janeiro","Fevereiro","Março","Abril",
+    "Maio","Junho","Julho","Agosto",
+    "Setembro","Outubro","Novembro","Dezembro"
+  ];
+
+  filtroMes.innerHTML="";
+  filtroAno.innerHTML="";
+
+  Object.keys(grupos)
+    .sort((a,b)=>{
+
+      const [m1,a1]=a.split(".");
+      const [m2,a2]=b.split(".");
+
+      return new Date(a1,m1-1)
+           - new Date(a2,m2-1);
+    })
+    .forEach(chave=>{
+
+      const [mes,ano]=chave.split(".");
+
+      const optMes=document.createElement("option");
+      optMes.value=mes;
+      optMes.textContent=mesesNome[mes-1];
+
+      const optAno=document.createElement("option");
+      optAno.value=ano;
+      optAno.textContent=ano;
+
+      filtroMes.appendChild(optMes);
+      filtroAno.appendChild(optAno);
+    });
+
+}
+
+
+
+
+
+
+
+/* ===== IMPORT ===== */
 
 async function importarMarketplace(){
 
   if(!arquivoSelecionado){
-    alert("Selecione um arquivo XLSX");
+    alert("Selecione arquivo");
     return;
   }
 
@@ -199,119 +381,528 @@ async function importarMarketplace(){
 
   await fetch("/marketplace/import",{
     method:"POST",
-    headers:{ Authorization:"Bearer "+token },
+    headers:{Authorization:"Bearer "+token},
     body:formData
   });
 
-  const timer=setInterval(async()=>{
+  progressText.innerText="✔ Importado";
 
-    const r=await fetch("/marketplace/progress",{
-      headers:{Authorization:"Bearer "+token}
-    });
-
-    const p=await r.json();
-
-    if(p.total){
-      progressBar.style.width=
-      ((p.atual/p.total)*100)+"%";
-
-      progressText.innerText =
-      p.atual+" / "+p.total;
-    }
-
-    if(p.status==="done"){
-      clearInterval(timer);
-      progressText.innerText="✔ Importação finalizada";
-    }
-
-  },400);
+  carregarDashboard();
+  carregarDoBanco();
 }
 
-/* ========= UTIL ========= */
+async function salvarNoBanco(){
 
-function formatMoney(v){
-  return Number(v||0).toFixed(2);
-}
+  if(!arquivoSelecionado){
+    alert("Selecione arquivo primeiro");
+    return;
+  }
 
-function excelDateToJSDate(serial){
+  const formData = new FormData();
+  formData.append("file", arquivoSelecionado);
 
-  if(!serial) return "";
+  progressText.innerText = "Salvando no banco...";
 
-  const utc_days = Math.floor(serial - 25569);
-  const utc_value = utc_days * 86400;
-  const date = new Date(utc_value * 1000);
-
-  return String(date.getDate()).padStart(2,"0")+"/"+
-  String(date.getMonth()+1).padStart(2,"0")+"/"+
-  date.getFullYear();
-}
-
-function autoResizeTabela(){
-
-  const tabela=document.querySelector(".tabela");
-  if(!tabela) return;
-
-  const cols=tabela.querySelectorAll("th");
-
-  cols.forEach((th,i)=>{
-
-    let max=th.innerText.length;
-
-    tabela.querySelectorAll("tr").forEach(r=>{
-      if(r.children[i]){
-        max=Math.max(max,
-        r.children[i].innerText.length);
-      }
-    });
-
-    th.style.minWidth=(max*9)+"px";
-  });
-}
-
-function autoResizeTabela(){
-
-  const tabela = document.querySelector(".tabela");
-  if(!tabela) return;
-
-  tabela.style.tableLayout = "auto";
-  tabela.style.width = "100%";
-
-  document.querySelectorAll(".tabela th").forEach(th=>{
-    th.style.whiteSpace = "nowrap";
-  });
-}
-
-async function apagarMarketplace(){
-
-  if(!confirm("Excluir TODOS registros?")) return;
-
-  await fetch("/marketplace/delete-all",{
+  const res = await fetchAuth("/marketplace/import",{
     method:"POST",
     headers:{
       Authorization:"Bearer "+token
-    }
+    },
+    body:formData
   });
 
-  alert("Registros apagados");
+  if(!res){
+    progressText.innerText = "❌ Erro";
+    return;
+  }
+
+  const data = await res.json();
+  alert(`🚀 IMPORTAÇÃO FINALIZADA
+
+✔ Importados: ${data.importados}
+⚠ Ignorados: ${data.ignorados}`);
+
+  if(data.success){
+    progressText.innerText = "✔ Salvo no banco";
+
+    // 🔥 ATUALIZA TUDO AUTOMÁTICO
+    await carregarDashboard();
+    await carregarDoBanco();
+
+  }else{
+    progressText.innerText = "❌ Erro ao salvar";
+  }
+}
+
+
+/* ===== APAGAR ===== */
+
+async function apagarMarketplace(){
+
+  if(!confirm("Apagar TODOS os registros?")) return;
+
+  await fetch("/marketplace/delete-all",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token}
+  });
+
   location.reload();
+}
+
+/* ===== DASHBOARD ===== */
+
+function card(titulo, valor, moneyV=true){
+
+  return `
+  <div style="
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:12px;
+    padding:15px;
+    box-shadow:0 2px 5px rgba(0,0,0,.05);">
+
+    <div style="font-size:13px;color:#666;">${titulo}</div>
+
+    <div style="
+      font-size:28px;
+      font-weight:bold;
+      margin-top:6px;">
+      ${moneyV ? "R$ "+Number(valor).toFixed(2) : Number(valor)}
+    </div>
+  </div>`;
+}
+
+async function carregarDashboard(){
+
+  const res = await fetchAuth("/marketplace/resumo",{
+    headers:{Authorization:"Bearer "+token}
+  });
+
+  const d = await res.json();
+
+  dashboardResumo.innerHTML=`
+
+${card("🛒 Shopee (Pedidos)", safe(d.shopee), false)}
+${card("👗 Shein (Pedidos)", safe(d.shein), false)}
+
+${card("🧾 Total Pedidos", safe(d.total_pedidos), false)}
+${card("📦 Total Produtos", safe(d.total_produtos), false)}
+
+${card("📊 Preço Médio",
+  safe(d.total_bruto)/(safe(d.total_produtos)||1)
+)}
+
+${card("🚚 Total Frete", safe(d.total_frete))}
+${card("💸 Total Comissão", safe(d.total_comissao))}
+${card("💰 Valor Bruto", safe(d.total_bruto))}
+${card("🟢 Valor Líquido", safe(d.total_liquido))}
+  `;
+}
+
+/* ===== LISTAR ===== */
+
+async function carregarDoBanco(){
+
+  const res = await fetchAuth("/marketplace/list",{
+    headers:{Authorization:"Bearer "+token}
+  });
+
+  const dados = await res.json();
+
+  let html="";
+
+  dados.forEach(r=>{
+
+    html += `
+    <tr>
+      <td>${r.marketplace}</td>
+      <td>${r.pedido}</td>
+      <td>${r.status}</td>
+      <td>${formatarData(r.data_pedido)}</td>
+      <td>${r.sku_pai}</td>
+      <td>${r.variacao}</td>
+      <td>R$ ${money(r.preco_anunciado)}</td>
+      <td>R$ ${money(r.comissao)}</td>
+      <td>R$ ${money(r.frete)}</td>
+      <td>R$ ${money(r.valor_liquido)}</td>
+    </tr>`;
+  });
+
+  previewBody.innerHTML = html;
 }
 
 async function arquivarMes(){
 
- const mes =
- document.getElementById("mesArquivo").value;
+  const mes = filtroMes.value;
+  const ano = filtroAno.value;
 
- await fetch("/marketplace/archive",{
-   method:"POST",
-   headers:{
-     "Content-Type":"application/json",
-     Authorization:"Bearer "+token
-   },
-   body:JSON.stringify({mes})
- });
+  const res = await fetchAuth(
+    "/marketplace/arquivar",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({mes,ano})
+    });
 
- alert("Mês arquivado ✔");
+  if(!res) return;
+
+  alert("📁 Arquivado");
+
+  // 🔥 limpa visual
+  previewBody.innerHTML="";
+  dashboardResumo.innerHTML="";
+
+  // 🔥 RECALCULA dashboard
+  await filtrarMesAno();
 }
+
+
+async function desfazerArquivamento(){
+
+  const mes = filtroMes.value;
+  const ano = filtroAno.value;
+
+  const res = await fetchAuth("/marketplace/desfazer",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ mes, ano })
+  });
+
+  if(!res) return;
+
+  alert("↩️ Arquivamento removido");
+
+  carregarDashboard();
+  carregarDoBanco();
+}
+
+function montarFiltros(){
+
+  const meses = [
+    "Janeiro","Fevereiro","Março","Abril",
+    "Maio","Junho","Julho","Agosto",
+    "Setembro","Outubro","Novembro","Dezembro"
+  ];
+
+  const filtroMes = document.getElementById("filtroMes");
+  const filtroAno = document.getElementById("filtroAno");
+
+  // ===== MESES =====
+  meses.forEach((m,i)=>{
+
+    const opt = document.createElement("option");
+
+    opt.value = String(i+1).padStart(2,"0");
+    opt.textContent = m;
+
+    filtroMes.appendChild(opt);
+  });
+
+  // ===== ANOS =====
+  for(let ano = 2024; ano <= 2030; ano++){
+
+    const opt = document.createElement("option");
+
+    opt.value = ano;
+    opt.textContent = ano;
+
+    filtroAno.appendChild(opt);
+  }
+
+  // seleciona mês/ano atual
+  const hoje = new Date();
+
+  filtroMes.value =
+    String(hoje.getMonth()+1).padStart(2,"0");
+
+  filtroAno.value = hoje.getFullYear();
+}
+
+async function filtrarMesAno(){
+
+  const mes = document.getElementById("filtroMes").value;
+  const ano = document.getElementById("filtroAno").value;
+
+  const mesArquivo = mes + "." + ano;
+
+  // ===== BUSCA DADOS =====
+  const res = await fetchAuth(
+    "/marketplace/list/" + mesArquivo
+  );
+
+  if(!res) return;
+
+  const dados = await res.json();
+
+  if(!Array.isArray(dados)) return;
+
+  // ===== CHECKBOX =====
+  const ignorar =
+    document.getElementById("ignorarCancelados")?.checked;
+
+  let dadosFiltrados = dados;
+
+  if(ignorar){
+    dadosFiltrados = dados.filter(r =>
+      !pedidoCancelado(
+        r.status || r.STATUS || r.Status
+      )
+    );
+  }
+
+  // ===== TABELA =====
+  if(!dadosFiltrados.length){
+
+    previewBody.innerHTML = `
+      <tr>
+        <td colspan="10"
+        style="text-align:center;color:#999;">
+        Nenhum pedido encontrado
+        </td>
+      </tr>`;
+
+    dashboardResumo.innerHTML="";
+    return;
+  }
+
+  let html="";
+
+  dadosFiltrados.forEach(r=>{
+
+    html += `
+    <tr>
+      <td>${r.marketplace}</td>
+      <td>${r.pedido}</td>
+      <td>${r.status}</td>
+      <td>${formatarData(r.data_pedido)}</td>
+      <td>${r.sku_pai}</td>
+      <td>${r.variacao}</td>
+      <td>R$ ${money(r.preco_anunciado)}</td>
+      <td>R$ ${money(r.comissao)}</td>
+      <td>R$ ${money(r.frete)}</td>
+      <td>R$ ${money(r.valor_liquido)}</td>
+    </tr>`;
+  });
+
+  previewBody.innerHTML = html;
+
+  // ===== DASHBOARD =====
+  let resumo = {
+    shopee:0,
+    shein:0,
+    total_pedidos:0,
+    total_produtos:0,
+    total_bruto:0,
+    total_frete:0,
+    total_comissao:0,
+    total_liquido:0
+  };
+
+  dadosFiltrados.forEach(r=>{
+
+    resumo.total_pedidos++;
+
+    if(r.marketplace?.toLowerCase().includes("shopee"))
+      resumo.shopee++;
+
+    if(r.marketplace?.toLowerCase().includes("shein"))
+      resumo.shein++;
+
+    resumo.total_produtos++;
+
+    resumo.total_bruto += safe(r.preco_anunciado);
+    resumo.total_frete += safe(r.frete);
+    resumo.total_comissao += safe(r.comissao);
+    resumo.total_liquido += safe(r.valor_liquido);
+  });
+
+  dashboardResumo.innerHTML = `
+
+${card("🛒 Shopee (Pedidos)", resumo.shopee,false)}
+${card("👗 Shein (Pedidos)", resumo.shein,false)}
+
+${card("🧾 Total Pedidos", resumo.total_pedidos,false)}
+${card("📦 Total Produtos", resumo.total_produtos,false)}
+
+${card("📊 Preço Médio",
+  resumo.total_bruto/(resumo.total_produtos||1)
+)}
+
+${card("🚚 Total Frete", resumo.total_frete)}
+${card("💸 Total Comissão", resumo.total_comissao)}
+${card("💰 Valor Bruto", resumo.total_bruto)}
+${card("🟢 Valor Líquido", resumo.total_liquido)}
+
+`;
+
+
+  // ===== 🔒 VERIFICA SE ARQUIVADO =====
+  const resLock = await fetchAuth(
+    "/marketplace/arquivado/" + mesArquivo
+  );
+
+  if(!resLock) return;
+
+  const lock = await resLock.json();
+
+  if(lock.arquivado){
+
+    dashboardResumo.innerHTML =
+    `<div style="
+      background:#fff3cd;
+      border:1px solid #ffe69c;
+      padding:10px;
+      border-radius:10px;
+      margin-bottom:10px;
+      font-weight:bold;">
+      🔒 MÊS ARQUIVADO (FECHADO)
+    </div>` + dashboardResumo.innerHTML;
+  }
+
+}
+
+
+
+/* ===== INIT ===== */
+
+window.onload=()=>{
+  montarFiltros();
+
+  // 🔥 começa tudo vazio
+  previewBody.innerHTML = "";
+  dashboardResumo.innerHTML = "";
+};
+
+
+
+fetch("menu.html")
+.then(r=>r.text())
+.then(html=>{
+  document.getElementById("menuTopo").innerHTML = html;
+
+  ativarMenu();
+  carregarUsuario();
+});
+
+function ativarMenu(){
+
+  const pagina =
+    location.pathname.split("/").pop();
+
+  document.querySelectorAll(".menu-btn")
+  .forEach(btn=>{
+    if(btn.getAttribute("href") === pagina)
+      btn.classList.add("active");
+  });
+}
+
+
+function carregarUsuario(){
+
+  const token = localStorage.getItem("token");
+  if(!token) return;
+
+  try{
+
+    const payload =
+      JSON.parse(atob(token.split(".")[1]));
+
+    const nome =
+      payload.usuario ||   // ✅ ESTE É O CERTO
+      payload.nome ||
+      "Usuário";
+
+    const el = document.getElementById("userNome");
+
+    if(el) el.innerText = "👤 " + nome;
+
+  }catch(e){
+    console.log("Token inválido");
+  }
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  location.href = "login.html";
+}
+
+function pedidoCancelado(status){
+
+  if(!status) return false;
+
+  status = status.toLowerCase();
+
+  return (
+    status.includes("cancelado") ||
+    status.includes("cancelada") ||
+    status.includes("canceled")
+  );
+}
+
+/* ===== FILTRO LOCAL ===== */
+
+const buscaPedido =
+  document.getElementById("buscaPedido");
+
+const buscaSku =
+  document.getElementById("buscaSku");
+
+const buscaDestinatario =
+  document.getElementById("buscaDestinatario");
+
+[buscaPedido, buscaSku, buscaDestinatario]
+.forEach(i=>{
+  if(i) i.addEventListener("input", filtrarTabela);
+});
+
+async function filtrarTabela(){
+
+  const pedido =
+    document.getElementById("buscaPedido").value;
+
+  const sku =
+    document.getElementById("buscaSku").value;
+
+  const dest =
+    document.getElementById("buscaDestinatario").value;
+
+  const res = await fetchAuth(
+    `/marketplace/buscar?pedido=${pedido}&sku=${sku}&destinatario=${dest}`
+  );
+
+  if(!res) return;
+
+  const dados = await res.json();
+
+console.log("DADOS RECEBIDOS:", dados);
+  /* ✅ AGORA FUNCIONA */
+  if(!dados.length){
+    alert("Pedido não encontrado");
+    return;
+  }
+
+  let html="";
+
+  dados.forEach(r=>{
+    html += `
+      <tr>
+        <td>${r.marketplace}</td>
+        <td>${r.pedido}</td>
+        <td>${r.status}</td>
+        <td>${formatarData(r.data_pedido)}</td>
+        <td>${r.sku_pai}</td>
+        <td>${r.variacao}</td>
+        <td>R$ ${money(r.preco_anunciado)}</td>
+        <td>R$ ${money(r.comissao)}</td>
+        <td>R$ ${money(r.frete)}</td>
+        <td>R$ ${money(r.valor_liquido)}</td>
+      </tr>`;
+  });
+
+  previewBody.innerHTML = html;
+}
+
 
 </script>
 

@@ -61,7 +61,7 @@ body {
 .card {
   height: 170px;
   border-radius: 20px;
-  color: white;
+  color:#d3d4d6;
   padding: 24px;
   display: flex;
   flex-direction: column;

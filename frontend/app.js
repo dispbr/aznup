@@ -7,7 +7,7 @@ async function login() {
   erro.style.display = "none";
 
   botao.disabled = true;
-  setTimeout(() => botao.disabled = false, 3000);
+  setTimeout(() => botao.disabled = false, 3002);
 
   const res = await fetch("/login", {
     method: "POST",

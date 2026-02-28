@@ -103,3 +103,77 @@ input {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ===== TABLE PREVIEW ===== */
+
+.table-preview{
+  margin-top:15px;
+  max-height:350px;
+  overflow:auto;
+  border-radius:10px;
+  border:1px solid #ddd;
+}
+
+/* ===== TABELA ===== */
+
+.tabela{
+  width:100%;
+  border-collapse:collapse;
+  min-width:1200px;
+}
+
+/* ===== HEADER ===== */
+
+.tabela thead{
+  background:#021938;
+  color:#fff;
+}
+
+.tabela th{
+  padding:10px;
+  font-size:14px;
+  text-align:left;
+  white-space:nowrap;
+}
+
+/* ===== BODY ===== */
+
+.tabela td{
+  padding:8px;
+  border-bottom:1px solid #e5e5e5;
+  font-size:14px;
+  white-space:nowrap;
+}
+
+/* linhas alternadas */
+.tabela tbody tr:nth-child(even){
+  background:#f7f7f7;
+}
+
+.tabela tbody tr:hover{
+  background:#eef5ff;
+}
+
+.upload-erp{
+  border:2px dashed #cbd5e1;
+  border-radius:14px;
+  padding:22px;
+  text-align:center;
+  cursor:pointer;
+  background:#f8fafc;
+  transition:.25s;
+  font-weight:600;
+}
+
+.upload-erp:hover{
+  background:#eef2ff;
+  border-color:#2563eb;
+  transform:scale(1.01);
+}
+
+.upload-erp span{
+  display:block;
+  margin-top:8px;
+  font-size:13px;
+  color:#64748b;
+}
