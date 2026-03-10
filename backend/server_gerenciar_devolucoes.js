@@ -1,12 +1,26 @@
 module.exports = function (app, pool, authenticateToken) {
 
-  const multer = require("multer");
+const multer = require("multer");
 
-  const upload = multer({
-    dest: "uploads/devolucoes/"
-  });
+/* STORAGE DA FOTO */
 
+const storage = multer.diskStorage({
 
+destination:(req,file,cb)=>{
+cb(null,"uploads/devolucoes");
+},
+
+filename:(req,file,cb)=>{
+
+const ext = file.originalname.split(".").pop();
+
+cb(null,Date.now()+"."+ext);
+
+}
+
+});
+
+const upload = multer({storage});
   /* ================= TABELA ================= */
 
   async function criarTabelaDevolucoes() {
@@ -39,19 +53,6 @@ created_at TIMESTAMP DEFAULT NOW()
 
   criarTabelaDevolucoes();
 
-  app.get(
-    "/devolucoes",
-    authenticateToken,
-    async (req, res) => {
-
-      const r = await pool.query(`
-SELECT * FROM devolucoes
-ORDER BY id DESC
-`);
-
-      res.json(r.rows);
-
-    });
   /* ================= REGISTRAR ================= */
 
   app.post(
@@ -85,36 +86,35 @@ ORDER BY id DESC
         const foto = req.file ? req.file.filename : null;
 
         await pool.query(`
-  INSERT INTO devolucoes(
-  data_recebimento,
-  numero_pedido,
-  data_pedido,
-  nr_nf,
-  destinatario,
-  sku,
-  quantidade,
-  valor_nota,
-  nf_devolucao,
-  nf_devolucao_observacao,
-  observacao,
-  foto
-  )
-  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-  `, [
-          req.body.data_recebimento,
-          req.body.numero_pedido,
-          req.body.data_pedido,
-          req.body.nr_nf,
-          req.body.destinatario,
-          req.body.sku,
-          req.body.quantidade,
-          req.body.valor_nota,
-          req.body.nf_devolucao,
-          req.body.nf_devolucao_observacao,
-          req.body.observacao,
+INSERT INTO devolucoes(
+data_recebimento,
+numero_pedido,
+data_pedido,
+nr_nf,
+destinatario,
+sku,
+quantidade,
+valor_nota,
+nf_devolucao,
+nf_devolucao_observacao,
+observacao,
+foto
+)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+`, [
+          dataRecebimento,
+          numero_pedido,
+          dataPedido,
+          nr_nf,
+          destinatario,
+          sku,
+          quantidade,
+          valor_nota,
+          nf_devolucao,
+          nf_devolucao_observacao,
+          observacao,
           foto
         ]);
-
         res.json({ success: true });
 
       } catch (err) {
@@ -150,7 +150,7 @@ ORDER BY created_at DESC
     async (req, res) => {
 
       try {
-          
+
         const numeroPedido =
           req.params.pedido?.trim();
 
@@ -185,7 +185,7 @@ ORDER BY created_at DESC
 
         /* ================= NOTA FISCAL ================= */
 
-          const nf = await pool.query(`
+        const nf = await pool.query(`
           SELECT *
           FROM notas_fiscais
           WHERE
@@ -193,9 +193,9 @@ ORDER BY created_at DESC
           AND TRIM(LOWER(produto_sku)) = TRIM(LOWER($2))
           LIMIT 1
       `, [
-                numeroPedido,
-                marketplace.variacao
-              ]);
+          numeroPedido,
+          marketplace.variacao
+        ]);
 
         /* ================= RESPOSTA ================= */
 
@@ -204,8 +204,8 @@ ORDER BY created_at DESC
           marketplace,
           pedido: pedidoERP.rows[0] || null,
           nota_fiscal: nf.rows[0] || null
-          });
-          console.log("NF ENCONTRADA:", nf.rows);
+        });
+        console.log("NF ENCONTRADA:", nf.rows);
 
       } catch (err) {
 
@@ -217,4 +217,167 @@ ORDER BY created_at DESC
         });
       }
     })
+
+  /* ================= DELETAR ================= */
+
+  app.delete(
+    "/devolucoes/:id",
+    authenticateToken,
+    async (req, res) => {
+
+      try {
+
+        const id = req.params.id;
+
+        await pool.query(
+          "DELETE FROM devolucoes WHERE id=$1",
+          [id]
+        );
+
+        res.json({ success: true });
+
+      } catch (err) {
+
+        console.error(err);
+
+        res.status(500).json({
+          success: false,
+          error: "Erro ao excluir devolução"
+        });
+
+      }
+
+    });
+
+
+  app.put(
+    "/devolucoes/update/:id",
+    authenticateToken,
+    upload.single("foto"),
+    async (req, res) => {
+
+      try {
+
+        const id = req.params.id;
+
+        const foto =
+          req.file ? req.file.filename : null;
+
+        await pool.query(`
+UPDATE devolucoes
+SET
+data_recebimento=$1,
+numero_pedido=$2,
+data_pedido=$3,
+nr_nf=$4,
+destinatario=$5,
+sku=$6,
+quantidade=$7,
+valor_nota=$8,
+nf_devolucao=$9,
+nf_devolucao_observacao=$10,
+foto = COALESCE($11,foto)
+WHERE id=$12
+`, [
+          req.body.data_recebimento || null,
+          req.body.numero_pedido,
+          req.body.data_pedido || null,
+          req.body.nr_nf,
+          req.body.destinatario,
+          req.body.sku,
+          req.body.quantidade,
+          req.body.valor_nota,
+          req.body.nf_devolucao,
+          req.body.nf_devolucao_observacao,
+          foto,
+          id
+        ]);
+
+        res.json({ success: true });
+
+      } catch (err) {
+
+        console.log(err);
+
+        res.status(500).json({
+          error: "Erro atualizar devolução"
+        });
+
+      }
+
+    });
+
+
+  app.delete(
+    "/devolucoes/foto/:id",
+    authenticateToken,
+    async (req, res) => {
+
+      try {
+
+        const id = req.params.id;
+
+        await pool.query(`
+UPDATE devolucoes
+SET foto = NULL
+WHERE id = $1
+`, [id]);
+
+        res.json({ success: true });
+
+      } catch (err) {
+
+        console.log(err);
+
+
+        res.status(500).json({ error: "Erro ao remover foto" });
+
+      }
+
+    });
 };
+
+async function buscarPedido(){
+
+const pedido =
+document.getElementById("numero_pedido").value;
+
+if(!pedido) return;
+
+const res = await fetchAuth(
+"/notas/pedido/"+pedido
+);
+
+if(!res) return;
+
+const data = await res.json();
+
+if(!data.encontrado){
+
+alert("Pedido não encontrado");
+
+return;
+
+}
+
+const n = data.nota;
+
+document.getElementById("data_pedido").value =
+n.data_emissao?.split("T")[0] || "";
+
+document.getElementById("nr_nf").value =
+n.nota_fiscal || "";
+
+document.getElementById("destinatario").value =
+n.destinatario || "";
+
+document.getElementById("sku").value =
+n.produto_sku || "";
+
+document.getElementById("quantidade").value =
+n.quantidade || 1;
+
+document.getElementById("valor_nota").value =
+n.valor_total_nf || "";
+
+}

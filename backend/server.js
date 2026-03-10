@@ -3,17 +3,19 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+/*const bcrypt = require("bcrypt");*/
+/*const bcrypt = require("bcryptjs");*/
 const { Pool } = require("pg");
 const path = require("path");
 const multer = require("multer");
 const XLSX = require("xlsx");
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "50mb" }));
+app.use(express.json({limit:"50mb"}));
 app.use(express.urlencoded({ limit: "50mb", extended:true }));
-app.use(express.json());
 app.use(express.static(path.join(__dirname, "../frontend")));
-app.use(express.static("frontend"));
+const morgan = require("morgan")
+app.use(morgan("dev"))
 
 
 const pool = new Pool({
@@ -215,39 +217,56 @@ criarMarketplace();
 
 app.post("/login", async (req, res) => {
 
-  const { username, password } = req.body;
+console.log("BODY RECEBIDO:", req.body);   // 👈 ADICIONE ESTA LINHA
 
-  const r = await pool.query(
-    "SELECT * FROM users WHERE username=$1", [username]
-  );
+ const { username, password } = req.body;
 
-  if (!r.rows.length)
-    return res.status(400).json({ error: "Usuário inválido" });
+ const r = await pool.query(
+  "SELECT * FROM users WHERE username=$1",
+  [username]
 
-  const ok = await bcrypt.compare(password, r.rows[0].password);
+);
 
-  if (!ok)
-    return res.status(400).json({ error: "Senha inválida" });
+console.log("HASH NO BANCO:", r.rows[0].password);
 
-  const token = jwt.sign(
-    { id: r.rows[0].id, role: r.rows[0].role },
-    SECRET,
-    { expiresIn: "30m" }
-  );
+ if (!r.rows.length) {
+  return res.status(400).json({ error: "Usuário inválido" });
+ }
 
-  res.json({ token });
+ const ok = await bcrypt.compare(
+  password,
+  r.rows[0].password
+ );
+console.log("RESULTADO BCRYPT:", ok);
+ if (!ok) {
+  return res.status(400).json({ error: "Senha inválida" });
+ }
+
+ const token = jwt.sign(
+  { id: r.rows[0].id, role: r.rows[0].role },
+  SECRET,
+  { expiresIn: "30m" }
+ );
+
+ res.json({
+  token,
+  role: r.rows[0].role
+ });
+
 });
-
 
 /* ================= ROOT ================= */
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "../frontend/login.html"));
+  res.sendFile(
+    path.join(__dirname, "../frontend/login.html")
+  );
 });
 
 
 /* ================= START ================= */
 
+criarAdmin();
 app.listen(process.env.PORT || 3001, () => {
   console.log("ERP MASTER PRO ONLINE 🚀");
 });
@@ -262,14 +281,6 @@ require("./server_marketplace")(
 );
 
 console.log("DB:", process.env.DATABASE_URL);
-
-app.use(express.json({ limit:"50mb" }));
-app.use(express.urlencoded({ limit:"50mb", extended:true }));
-
-
-
-
-
 
 
 require("./server_importar_notas")(
@@ -297,14 +308,8 @@ app.get("/db-test", async (req, res) => {
   res.json(r.rows);
 });
 
+
 require("./server_gerenciar_devolucoes")(
-  app,
-  pool,
-  authenticateToken
-);
-
-
-require("./server_cadastro_produtos")(
   app,
   pool,
   authenticateToken
@@ -312,13 +317,14 @@ require("./server_cadastro_produtos")(
 
 require("./server_impostos")(app, pool, authenticateToken);
 
-require("./server_gerenciar_devolucoes")(app, pool, authenticateToken);
 
 
-app.use(
-  "/uploads",
-  express.static("uploads")
-);
+
+app.use(express.static(path.join(__dirname,"../frontend")));
+
+/* SERVIR IMAGENS */
+app.use("/uploads", express.static(path.join(__dirname,"uploads")));
+
 
 const devolucoesRoutes =
   require("./routes/devolucoes.routes");
@@ -334,7 +340,26 @@ app.use(
 
 
 
+async function criarAdmin(){
 
+ const r = await pool.query(
+   "SELECT * FROM users WHERE username=$1",
+   ["admin"]
+ );
 
+ if(!r.rows.length){
 
+   const hash = await bcrypt.hash("123456",10);
+
+   await pool.query(
+     "INSERT INTO users(username,password,role) VALUES($1,$2,$3)",
+     ["admin",hash,"admin"]
+   );
+
+   console.log("✅ ADMIN CRIADO (admin / 123456)");
+ }
+
+}
+
+require("./server_dashboard_devolucoes")(app,pool,authenticateToken);
 

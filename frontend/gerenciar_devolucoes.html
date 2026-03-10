@@ -1,499 +1,531 @@
 <!DOCTYPE html>
+
 <html lang="pt-br">
 
 <head>
-  <meta charset="UTF-8">
-  <title>Gerenciar Devoluções</title>
-  <link rel="stylesheet" href="gerenciar_devolucoes.css">
-  <link rel="stylesheet" href="menu.css">
-  <link rel="stylesheet" href="global.css">
-  <link rel="stylesheet" href="layout.css">
+
+<meta charset="UTF-8">
+<title>Gerenciar Devoluções</title>
+
+<link rel="stylesheet" href="gerenciar_devolucoes.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="global.css">
+<link rel="stylesheet" href="layout.css">
+
+<style>
+
+.form-grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+margin-bottom:20px;
+}
+
+.search-row{
+display:flex;
+gap:6px;
+}
+
+.btn-search{
+background:#1c4c87;
+color:white;
+border:none;
+padding:6px 12px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.foto-box{
+width:260px;
+height:260px;
+border:2px dashed #ccc;
+border-radius:10px;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+background:#fafafa;
+overflow:hidden;
+}
+
+.preview-img{
+width:100%;
+height:100%;
+object-fit:cover;
+display:none;
+}
+
+.btn-submit{
+width:100%;
+padding:14px;
+background:linear-gradient(90deg,#0f2a50,#1c4c87);
+color:white;
+border:none;
+border-radius:8px;
+font-size:16px;
+cursor:pointer;
+margin-top:20px;
+}
+
+.btn-edit{
+background:#f1c40f;
+border:none;
+padding:6px 8px;
+border-radius:4px;
+cursor:pointer;
+}
+
+.btn-delete{
+background:#e74c3c;
+border:none;
+color:white;
+padding:6px 8px;
+border-radius:4px;
+cursor:pointer;
+}
+
+.tabela{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+.tabela th,.tabela td{
+border:1px solid #ddd;
+padding:8px;
+}
+
+.tabela th{
+background:#f3f3f3;
+}
+
+</style>
+
 </head>
 
 <body>
-  <div id="menuTopo"></div>
-
-  <main class="bg">
-    <section class="card">
-
-      <!-- Título -->
-      <h2 class="title">← Gerenciar Devoluções</h2>
-
-      <!-- Formulário -->
-      <div class="form-grid">
-
-        <!-- DATA RECEBIMENTO -->
-        <div>
-          <label>Data Recebimento</label>
-          <input type="date" id="data_recebimento">
-        </div>
-
-        <!-- PEDIDO -->
-        <div>
-          <label>Número do Pedido</label>
-          <div class="search-row">
-            <input id="numero_pedido" placeholder="Ex: PED001">
-            <button class="btn-search" onclick="buscarPedido()">Buscar</button>
-          </div>
-        </div>
-
-        <!-- DATA PEDIDO -->
-        <div>
-          <label>Data do Pedido</label>
-          <input type="date" id="data_pedido">
-        </div>
-
-        <!-- NOTA -->
-        <div>
-          <label>NR Nota Fiscal</label>
-          <input id="nr_nf">
-        </div>
-
-        <!-- DESTINATARIO -->
-        <div>
-          <label>Destinatário</label>
-          <input id="destinatario">
-        </div>
-
-        <!-- SKU -->
-        <div>
-          <label>SKU</label>
-          <input id="sku">
-        </div>
-
-        <!-- QUANTIDADE -->
-        <div>
-          <label>Quantidade</label>
-          <input type="number" id="quantidade" value="1">
-        </div>
-
-        <!-- VALOR -->
-        <div>
-          <label>Valor Nota (R$)</label>
-          <input id="valor_nota" value="0.00">
-        </div>
-
-        <!-- NF DEVOLUÇÃO -->
-        <div>
-          <label>NF Devolução</label>
-          <input id="nf_devolucao" placeholder="Ex: 000123">
-        </div>
-
-        <!-- ===== IMAGEM LATERAL ===== -->
-        <div class="foto-box">
-          <label>Etiqueta</label>
-
-          <label for="fotoDevolucao" class="upload-area">
-            <span id="textoFoto">Clique para adicionar foto</span>
-            <img id="preview" class="preview-img">
-          </label>
-        </div>
-
-        <!-- OBS NF DEV -->
-        <div class="full">
-          <label>Observação NF Devolução</label>
-          <textarea id="nf_devolucao_observacao"></textarea>
-        </div>
-
-        <!-- OBS GERAL 
-        <div class="full">
-          <label>Observação</label>
-          <textarea id="observacao"></textarea>
-        </div>-->
 
-      </div>
+<div id="menuTopo"></div>
 
-      <input type="file" id="fotoDevolucao" accept="image/*" hidden onchange="previewFoto(event)">
+<main class="bg">
 
+<section class="card">
 
+<h2 class="title">← Gerenciar Devoluções</h2>
 
-      <!-- Botão principal -->
-      <button class="btn-submit" onclick="registrarDevolucao()">
-        Registrar Devolução
-      </button>
+<div class="form-grid">
 
+<div>
+<label>Data Recebimento</label>
+<input type="date" id="data_recebimento">
+</div>
 
-      <!-- Rodapé -->
-      <h3 class="section-title">📋 Devoluções Registradas</h3>
+<div>
+<label>Número do Pedido</label>
 
-      <div class="table-preview">
+<div class="search-row">
+<input id="numero_pedido">
+<button class="btn-search" onclick="buscarPedido()">Buscar</button>
+</div>
 
-        <table class="tabela">
+</div>
 
-          <thead>
-            <tr>
-              <th>Data Recebimento</th>
-              <th>Pedido</th>
-              <th>NF Venda</th>
-              <th>Destinatário</th>
-              <th>SKU</th>
-              <th>Qtd</th>
-              <th>Valor Nota</th>
-              <th>NF Devolução</th>
-              <th>Obs NF Dev</th>
-              <th>Observação</th>
-            </tr>
-          </thead>
+<div>
+<label>Data do Pedido</label>
+<input type="date" id="data_pedido">
+</div>
 
-          <tbody id="tabelaDevolucoes"></tbody>
+<div>
+<label>NR Nota Fiscal</label>
+<input id="nr_nf">
+</div>
 
-        </table>
+<div>
+<label>Destinatário</label>
+<input id="destinatario">
+</div>
 
-      </div>
-    </section>
-  </main>
-  <script>
+<div>
+<label>SKU</label>
+<input id="sku">
+</div>
 
-    const token = localStorage.getItem("token");
-    if (!token) location.href = "login.html";
+<div>
+<label>Quantidade</label>
+<input type="number" id="quantidade" value="1">
+</div>
 
-    async function fetchAuth(url, options = {}) {
+<div>
+<label>Valor Nota</label>
+<input id="valor_nota">
+</div>
 
-      options.headers = {
-        ...(options.headers || {}),
-        Authorization: "Bearer " + token
-      };
+<div>
+<label>NF Devolução</label>
+<input id="nf_devolucao">
+</div>
 
-      const res = await fetch(url, options);
+<div class="foto-box">
 
-      if (res.status === 401 || res.status === 403) {
-        alert("Sessão expirada");
-        location.href = "login.html";
-        return null;
-      }
+<label for="fotoDevolucao">
 
-      return res;
-    }
+<span id="textoFoto">Adicionar Foto</span>
 
-    /* ================= FOTO ================= */
+<img id="preview" class="preview-img">
 
-    function selecionarFoto() {
-      document.getElementById("fotoDevolucao").click();
-    }
+</label>
 
-    function previewFoto(event) {
+</div>
 
-      const file = event.target.files[0];
-      if (!file) return;
+</div>
 
-      const url = URL.createObjectURL(file);
+<input type="file" id="fotoDevolucao" hidden accept="image/*" onchange="previewFoto(event)">
 
-      document.getElementById("preview").src = url;
-    }
+<button class="btn-submit" id="btnSalvar" onclick="salvarDevolucao()">
+Registrar Devolução
+</button>
 
-    /* abrir foto ao clicar na tabela */
+<h3 class="section-title">📋 Devoluções Registradas</h3>
 
-    function verFoto(nome) {
+<div class="table-preview">
 
-      if (!nome) {
-        alert("Sem foto");
-        return;
-      }
+<table class="tabela">
 
-      window.open(
-        "/uploads/devolucoes/" + nome,
-        "_blank"
-      );
-    }
+<thead>
 
+<tr>
 
+<th>Data Recebimento</th>
+<th>Pedido</th>
+<th>Data Pedido</th>
+<th>NF</th>
+<th>Destinatário</th>
+<th>SKU</th>
+<th>Qtd</th>
+<th>Valor</th>
+<th>NF Devolução</th>
+<th>Foto</th>
+<th>Ação</th>
 
+</tr>
 
-    async function registrarDevolucao() {
+</thead>
 
-      const formData = new FormData();
+<tbody id="tabelaDevolucoes"></tbody>
 
-      formData.append(
-        "data_recebimento",
-        document.getElementById("data_recebimento").value
-      );
+</table>
 
-      formData.append(
-        "numero_pedido",
-        document.getElementById("numero_pedido").value
-      );
+</div>
 
-      formData.append(
-        "data_pedido",
-        document.getElementById("data_pedido").value
-      );
+</section>
 
-      formData.append(
-        "nr_nf",
-        document.getElementById("nr_nf").value
-      );
+</main>
 
-      formData.append(
-        "destinatario",
-        document.getElementById("destinatario").value
-      );
+<script>
 
-      formData.append(
-        "sku",
-        document.getElementById("sku").value
-      );
+const token = localStorage.getItem("token");
 
-      formData.append(
-        "quantidade",
-        document.getElementById("quantidade").value
-      );
+if(!token) location.href="login.html";
 
-      formData.append(
-        "valor_nota",
-        document.getElementById("valor_nota").value
-      );
+let devolucoes=[];
+let editandoID=null;
 
-      formData.append(
-        "nf_devolucao",
-        document.getElementById("nf_devolucao").value
-      );
+async function fetchAuth(url,options={}){
 
-      formData.append(
-        "nf_devolucao_observacao",
-        document.getElementById("nf_devolucao_observacao").value
-      );
+options.headers={
+...(options.headers||{}),
+Authorization:"Bearer "+token
+};
 
-      formData.append(
-        "observacao",
-        document.getElementById("observacao").value
-      );
+const res=await fetch(url,options);
 
-      /* FOTO */
-      const foto =
-        document.getElementById("fotoDevolucao").files[0];
+if(res.status===401||res.status===403){
 
-      if (foto) {
-        formData.append("foto", foto);
-      }
+alert("Sessão expirada");
 
-      const res = await fetchAuth("/devolucoes/register", {
-        method: "POST",
-        body: formData
-      });
+location.href="login.html";
 
-      const data = await res.json();
+return null;
 
-      if (data.success) {
-        alert("✔ Devolução registrada");
-        carregarDevolucoes();
-      }
-    }
-    function formatarData(data) {
-
-      if (!data) return "";
-
-      const d = new Date(data);
-
-      return String(d.getDate()).padStart(2, "0") + "/" +
-        String(d.getMonth() + 1).padStart(2, "0") + "/" +
-        d.getFullYear();
-    }
-
-
-    async function carregarDevolucoes() {
-
-      const res = await fetchAuth("/devolucoes");
-      if (!res) return;
-
-      const dados = await res.json();
-
-      let html = "";
-
-      dados.forEach(d => {
-
-        html += `
-    <tr onclick="verFoto('${d.foto}')">
-
-    
-        <td>${formatarData(d.data_recebimento)}</td>
-        <td>${d.numero_pedido || ""}</td>
-        <td>${d.nr_nf || ""}</td>
-        <td>${d.destinatario || ""}</td>
-        <td>${d.sku || ""}</td>
-        <td>${d.quantidade || 0}</td>
-        <td>R$ ${Number(d.valor_nota || 0).toFixed(2)}</td>
-        <td>${d.nf_devolucao || ""}</td>
-        <td>${d.nf_devolucao_observacao || ""}</td>
-        <td>${d.observacao || ""}</td>
-      </tr>
-    `;
-      });
-
-      document.getElementById("tabelaDevolucoes").innerHTML = html;
-      /*document
-    .getElementById("btnSalvarDev")
-    .addEventListener("click", registrarDevolucao);
-    */
-
-
-    }
-
-
-   async function buscarPedido() {
-
-  const pedido =
-    document.getElementById("numero_pedido").value;
-
-  if (!pedido) {
-    alert("Digite o pedido");
-    return;
-  }
-
-  const res =
-    await fetchAuth("/marketplace/buscar?pedido=" + pedido);
-
-  if (!res) return;
-
-  const data = await res.json();
-
-  console.log("RETORNO BACKEND:", data);
-
-  /* ✅ AGORA CORRETO */
-  if (!data.length) {
-    alert("Pedido não encontrado");
-    return;
-  }
-
-  const m = data[0];
-
-  /* ============================= */
-  /* MARKETPLACE */
-  /* ============================= */
-
-  document.getElementById("data_pedido").value =
-    m.data_pedido?.split("T")[0] || "";
-
-  document.getElementById("destinatario").value =
-    m.destinatario || "";
-
-  document.getElementById("sku").value =
-    (m.sku_pai || "") + "-" + (m.variacao || "");
-
-  document.getElementById("valor_nota").value =
-    m.valor_liquido || 0;
 }
 
-    window.onload = () => {
-      carregarDevolucoes();
-    };
+return res;
 
+}
 
-    function selecionarFoto() {
-      document.getElementById("fotoInput").click();
+function formatarData(data){
 
-    }
+if(!data) return "";
 
-    function previewFoto(event) {
+const d=new Date(data);
 
-      const file = event.target.files[0];
-      if (!file) return;
+return String(d.getDate()).padStart(2,"0")+"/"+
+String(d.getMonth()+1).padStart(2,"0")+"/"+
+d.getFullYear();
 
-      const url = URL.createObjectURL(file);
+}
 
-      const img = document.getElementById("preview");
-      const txt = document.getElementById("textoFoto");
+function previewFoto(event){
 
-      img.src = url;
-      img.style.display = "block";
-      txt.style.display = "none";
-    }
+const file=event.target.files[0];
+if(!file) return;
 
+const img=document.getElementById("preview");
+const txt=document.getElementById("textoFoto");
 
+img.src=URL.createObjectURL(file);
+img.style.display="block";
+txt.style.display="none";
 
+}
 
+async function buscarPedido(){
 
+const pedido=document.getElementById("numero_pedido").value;
 
+if(!pedido) return;
 
+const res=await fetchAuth("/notas/pedido/"+pedido);
 
+if(!res) return;
 
-    function verFoto(foto) {
+const data=await res.json();
 
-      if (!foto) return;
+if(!data.encontrado){
 
-      window.open(
-        "/uploads/devolucoes/" + foto,
-        "_blank"
-      );
-    }
+alert("Pedido não encontrado");
 
+return;
 
+}
 
-    function verFoto(nome) {
+const n=data.nota;
 
-      if (!nome) {
-        alert("Sem foto");
-        return;
-      }
+data_pedido.value=n.data_emissao?.split("T")[0]||"";
+nr_nf.value=n.nota_fiscal;
+destinatario.value=n.destinatario;
+sku.value=n.produto_sku;
+quantidade.value=n.quantidade;
+valor_nota.value=n.valor_total_nf;
 
-      window.open(
-        "/uploads/devolucoes/" + nome,
-        "_blank"
-      );
-    }
+}
 
+async function salvarDevolucao(){
 
-    /* Carregar menu topo e nome do usuário
-    INICIO
-    */
+const formData=new FormData();
 
-    fetch("menu.html")
-      .then(r => r.text())
-      .then(html => {
-        document.getElementById("menuTopo").innerHTML = html;
+formData.append("data_recebimento",data_recebimento.value);
+formData.append("numero_pedido",numero_pedido.value);
+formData.append("data_pedido",data_pedido.value);
+formData.append("nr_nf",nr_nf.value);
+formData.append("destinatario",destinatario.value);
+formData.append("sku",sku.value);
+formData.append("quantidade",quantidade.value);
+formData.append("valor_nota",valor_nota.value);
+formData.append("nf_devolucao",nf_devolucao.value);
 
-        ativarMenu();
-        carregarUsuario();
-      });
+const foto=fotoDevolucao.files[0];
 
-    function ativarMenu() {
+if(foto) formData.append("foto",foto);
 
-      const pagina =
-        location.pathname.split("/").pop();
+let url="/devolucoes/register";
+let metodo="POST";
 
-      document.querySelectorAll(".menu-btn")
-        .forEach(btn => {
-          if (btn.getAttribute("href") === pagina)
-            btn.classList.add("active");
-        });
-    }
+if(editandoID){
 
+url="/devolucoes/update/"+editandoID;
+metodo="PUT";
 
-    function carregarUsuario() {
+}
 
-      const token = localStorage.getItem("token");
-      if (!token) return;
+const res=await fetchAuth(url,{method:metodo,body:formData});
 
-      try {
+const data=await res.json();
 
-        const payload =
-          JSON.parse(atob(token.split(".")[1]));
+if(data.success){
 
-        const nome =
-          payload.nome ||
-          payload.usuario ||
-          payload.username ||
-          "Usuário";
+alert("Salvo com sucesso");
 
-        const el = document.getElementById("userNome");
+limparFormulario();
 
-        if (el) el.innerText = "👤 " + nome;
+carregarDevolucoes();
 
-      } catch (e) {
-        console.log("Token inválido");
-      }
-    }
+}
 
-    function logout() {
-      localStorage.removeItem("token");
-      location.href = "login.html";
-    }
+}
 
-    /* Carregar menu topo e nome do usuário
-    TERMINO 
-    */
+function editarDevolucao(d){
 
-  </script>
+editandoID=d.id;
 
+data_recebimento.value=d.data_recebimento?.split("T")[0]||"";
+numero_pedido.value=d.numero_pedido;
+data_pedido.value=d.data_pedido?.split("T")[0]||"";
+nr_nf.value=d.nr_nf;
+destinatario.value=d.destinatario;
+sku.value=d.sku;
+quantidade.value=d.quantidade;
+valor_nota.value=d.valor_nota;
+nf_devolucao.value=d.nf_devolucao;
+
+btnSalvar.innerText="Atualizar Devolução";
+
+}
+
+async function excluirDevolucao(id){
+
+if(!confirm("Excluir devolução?")) return;
+
+const res=await fetchAuth("/devolucoes/"+id,{method:"DELETE"});
+
+const data=await res.json();
+
+if(data.success){
+
+carregarDevolucoes();
+
+}
+
+}
+
+function renderTabela(){
+
+let html="";
+
+devolucoes.forEach(d=>{
+
+html+=`
+
+<tr>
+
+<td>${formatarData(d.data_recebimento)}</td>
+<td>${d.numero_pedido||""}</td>
+<td>${formatarData(d.data_pedido)}</td>
+<td>${d.nr_nf||""}</td>
+<td>${d.destinatario||""}</td>
+<td>${d.sku||""}</td>
+<td>${d.quantidade||0}</td>
+<td>R$ ${Number(d.valor_nota||0).toFixed(2)}</td>
+<td>${d.nf_devolucao||""}</td>
+
+<td>
+
+${d.foto?`
+<img
+src="/uploads/devolucoes/${d.foto}"
+width="60"
+style="cursor:pointer"
+onclick="verFoto('${d.foto}')"
+>
+`:""}
+
+</td>
+
+<td>
+
+<button class="btn-edit" onclick='editarDevolucao(${JSON.stringify(d)})'>✏️</button>
+
+<button class="btn-delete" onclick="excluirDevolucao(${d.id})">🗑</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+tabelaDevolucoes.innerHTML=html;
+
+}
+
+async function carregarDevolucoes(){
+
+const res=await fetchAuth("/devolucoes");
+
+if(!res) return;
+
+devolucoes=await res.json();
+
+renderTabela();
+
+}
+
+function limparFormulario(){
+
+editandoID=null;
+
+document.querySelectorAll("input")
+.forEach(e=>e.value="");
+
+preview.style.display="none";
+
+textoFoto.style.display="block";
+
+btnSalvar.innerText="Registrar Devolução";
+
+}
+
+fetch("menu.html")
+.then(r=>r.text())
+.then(html=>{
+document.getElementById("menuTopo").innerHTML=html;
+});
+
+window.onload=()=>{
+
+carregarDevolucoes();
+
+};
+
+function verFoto(nome){
+
+if(!nome) return;
+
+const modal=document.getElementById("modalFoto");
+const img=document.getElementById("imgZoom");
+
+img.src="/uploads/devolucoes/"+nome;
+
+modal.style.display="flex";
+
+}
+
+function fecharFoto(){
+
+document.getElementById("modalFoto").style.display="none";
+
+}
+
+document.getElementById("modalFoto")
+.addEventListener("click",function(e){
+
+if(e.target.id==="modalFoto"){
+
+fecharFoto();
+
+}
+
+});
+
+document.addEventListener("keydown",function(e){
+
+if(e.key==="Escape"){
+
+fecharFoto();
+
+}
+
+});
+
+</script>
+<div id="modalFoto" class="modal-foto">
+
+<span class="fechar" onclick="fecharFoto()">✖</span>
+
+<img id="imgZoom">
+
+</div>
 </body>
 
 </html>

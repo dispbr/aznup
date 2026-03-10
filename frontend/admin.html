@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
@@ -138,13 +139,16 @@ if (!token || role !== "admin") {
   <h3>Criar Novo Usuário</h3>
 
   <input id="username" placeholder="Usuário">
-  <input id="password" placeholder="Senha">
+  <input id="password" type="password" placeholder="Senha">
+
   <select id="roleSelect">
     <option value="user">Usuário</option>
     <option value="admin">Admin</option>
   </select>
 
-  <button class="btn-success" onclick="criarUsuario()">Criar Usuário</button>
+  <button class="btn-success" onclick="criarUsuario()">
+    Criar Usuário
+  </button>
 
   <h3>Usuários Cadastrados</h3>
 
@@ -157,12 +161,17 @@ if (!token || role !== "admin") {
         <th>Ação</th>
       </tr>
     </thead>
-    <tbody id="listaUsuarios"></tbody>
+
+```
+<tbody id="listaUsuarios"></tbody>
+```
+
   </table>
 
 </div>
 
 <script>
+
 const API = "https://sistema-gestao-yz16.onrender.com";
 
 function logout() {
@@ -174,76 +183,135 @@ function voltar() {
   window.location.href = "dashboard.html";
 }
 
-async function carregarUsuarios() {
-  const res = await fetch(API + "/users", {
-    headers: { Authorization: "Bearer " + token }
+/* CARREGAR USUÁRIOS */
+
+async function carregarUsuarios(){
+
+  const res = await fetch(API + "/users",{
+    headers:{ Authorization:"Bearer " + token }
   });
 
-  if (!res.ok) {
+  if(!res.ok){
     alert("Erro ao carregar usuários");
     return;
   }
 
   const data = await res.json();
+
   const tbody = document.getElementById("listaUsuarios");
+
   tbody.innerHTML = "";
 
-  data.forEach(u => {
-    tbody.innerHTML += `
-      <tr>
-        <td>${u.id}</td>
-        <td>${u.username}</td>
-        <td>${u.role}</td>
-        <td>
-          <button class="btn-danger" onclick="resetar(${u.id})">
-            Resetar Senha
-          </button>
-        </td>
-      </tr>
+  data.forEach(u=>{
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${u.id}</td>
+      <td>${u.username}</td>
+      <td>${u.role}</td>
+      <td>
+        <button class="btn-danger" onclick="resetar(${u.id})">
+          Resetar Senha
+        </button>
+      </td>
     `;
+
+    tbody.appendChild(tr);
+
   });
+
 }
 
-async function criarUsuario() {
-  const username = document.getElementById("username").value;
-  const password = document.getElementById("password").value;
-  const role = document.getElementById("roleSelect").value;
+/* CRIAR USUÁRIO */
 
-  const res = await fetch(API + "/register", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token
+async function criarUsuario(){
+
+  const username =
+    document.getElementById("username").value;
+
+  const password =
+    document.getElementById("password").value;
+
+  const role =
+    document.getElementById("roleSelect").value;
+
+  if(!username || !password){
+
+    alert("Preencha usuário e senha");
+    return;
+
+  }
+
+  const res = await fetch(API + "/register",{
+
+    method:"POST",
+
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
     },
-    body: JSON.stringify({ username, password, role })
+
+    body:JSON.stringify({
+      username,
+      password,
+      role
+    })
+
   });
 
-  if (!res.ok) {
+  if(!res.ok){
+
     alert("Erro ao criar usuário");
     return;
+
   }
 
   alert("Usuário criado com sucesso");
+
+  document.getElementById("username").value="";
+  document.getElementById("password").value="";
+
   carregarUsuarios();
+
 }
 
-async function resetar(id) {
-  const novaSenha = prompt("Nova senha:");
-  if (!novaSenha) return;
+/* RESETAR SENHA */
 
-  await fetch(API + "/reset-password/" + id, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token
+async function resetar(id){
+
+  const novaSenha = prompt("Nova senha:");
+
+  if(!novaSenha) return;
+
+  const res = await fetch(API + "/reset-password/" + id,{
+
+    method:"PUT",
+
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
     },
-    body: JSON.stringify({ password: novaSenha })
+
+    body:JSON.stringify({
+      password:novaSenha
+    })
+
   });
 
-  alert("Senha atualizada");
+  if(!res.ok){
+
+    alert("Erro ao atualizar senha");
+    return;
+
+  }
+
+  alert("Senha atualizada com sucesso");
+
 }
 
 carregarUsuarios();
+
 </script>
 
 </body>

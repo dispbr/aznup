@@ -2,607 +2,753 @@
 <html lang="pt-br">
 
 <head>
-  <meta charset="UTF-8">
-  <title>Importar Notas Fiscais</title>
-  <link rel="stylesheet" href="importar_notas.css">
-  <link rel="stylesheet" href="menu.css">
-  <link rel="stylesheet" href="global.css">
-  <link rel="stylesheet" href="layout.css">
+
+<meta charset="UTF-8">
+<title>Importar Notas Fiscais</title>
+
+<link rel="stylesheet" href="importar_notas.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="global.css">
+<link rel="stylesheet" href="layout.css">
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+
+.progress-container{
+width:100%;
+height:8px;
+background:#ddd;
+border-radius:6px;
+margin-top:10px;
+overflow:hidden;
+}
+
+#progressBar{
+width:0%;
+height:100%;
+background:#2ecc71;
+transition:width 0.3s;
+}
+
+</style>
+
 </head>
 
+
 <body>
-  <div id="menuTopo"></div>
 
-  <main class="bg">
-    <section class="card">
+<div id="menuTopo"></div>
 
-      <!-- TÍTULO -->
-      <h2 class="title">📄 Importar Notas Fiscais (XML)</h2>
 
-      <p class="subtitle">
-        Selecione um ou mais arquivos XML de NF-e/NFC-e para importar.
-      </p>
+<main class="bg">
 
-      <!-- UPLOAD -->
-      <div class="upload-box">
-        <input type="file" id="xmlInput" multiple accept=".xml" style="display:none" onchange="mostrarArquivo(this)">
+<section class="card">
 
-        <div class="upload-erp" onclick="xmlInput.click()">
-          📂 Selecionar arquivos XML
-          <span id="nomeArquivo"></span>
-        </div>
-      </div>
-      <div class="acoes-barra">
-        <button class="btn-top" onclick="salvarNoBanco()"> 💾 Salvar no Banco</button>
-        <button class="btn-top" onclick="apagarTudoNotas()"> 🗑 Apagar Tudo</button>
-      </div>
+<h2 class="title">📄 Importar Notas Fiscais</h2>
 
+<p class="subtitle">
+Arraste Excel ou clique para selecionar
+</p>
 
-      <!-- BOTÃO IMPORTAR -->
-      <button class="btn-submit" onclick="importarNotas()">
-        Importar Notas Fiscais
-      </button>
 
-      <hr>
+<!-- UPLOAD -->
 
-      <!-- NOTAS IMPORTADAS -->
-      <h3 class="section-title">📄 Notas Fiscais Importadas</h3>
+<div class="import-box">
 
-      <!-- FILTROS -->
-      <div class="filters">
+<div id="dropArea" class="drop-area">
 
-        <div>
-          <label>🔎 Nº Pedido</label>
-          <input id="filtroPedido" oninput="filtrarNotas()" placeholder="Digite o número do pedido...">
-        </div>
+<p>Arraste o arquivo aqui</p>
 
-        <div>
-          <label>📦 Código Produto</label>
-          <input id="filtroProduto" oninput="filtrarNotas()" placeholder="Digite o código do produto...">
-        </div>
+<input
+type="file"
+id="arquivoExcel"
+accept=".xlsx,.xls"
+hidden>
 
-        <div>
-          <label>👤 Destinatário</label>
-          <input id="filtroDestinatario" oninput="filtrarNotas()" placeholder="Digite o nome do destinatário...">
-        </div>
+</div>
 
+<div id="arquivoSelecionado"></div>
 
+<div class="progress-container">
+<div id="progressBar"></div>
+</div>
 
-      </div>
+</div>
 
-      <!-- TABELA -->
-      <div class="table-preview">
 
-        <table class="tabela">
+<h3>Preview do Arquivo</h3>
 
-          <thead>
-            <tr>
-              <th>MPlace</th>
-              <th>NF</th>
-              <th>Pedido</th>
-              <th>Emissão</th>
-              <th>Dest.</th>
-              <th>Produto SKU</th>
-              <th>Qtd.</th>
-              <th>V. Un.</th>
-              <th>V. Total</th>
-              <th>Desconto</th>
-              <th>Frete</th>
-              <th>Total NF</th>
-            </tr>
-          </thead>
+<table class="tabela-preview">
 
+<thead id="previewHead"></thead>
 
-          <tbody id="previewBody">
-          </tbody>
+<tbody id="previewExcel"></tbody>
 
-        </table>
+</table>
 
-      </div>
 
+<div class="acoes-barra">
 
+<button onclick="importarNotas()">📥 Importar</button>
 
-    </section>
-  </main>
+<button onclick="salvarNoBanco()">💾 Salvar no Banco</button>
 
-  <script>
+<button onclick="apagarTudoNotas()">🗑 Apagar Tudo</button>
 
+</div>
 
 
-    const token = localStorage.getItem("token");
+<hr>
 
-    if (!token) {
-      location.href = "login.html";
-    }
-    let notasImportadas = [];
-    let notasVisiveis = [];
-    async function fetchAuth(url, options = {}) {
 
-      options.headers = {
-        ...(options.headers || {}),
-        Authorization: "Bearer " + token
-      };
+<h3 class="section-title">Notas Importadas</h3>
 
-      const res = await fetch(url, options);
 
-      if (res.status === 401 || res.status === 403) {
+<div class="filters">
 
-        localStorage.removeItem("token");
+<input id="filtroPedido" placeholder="Pedido" oninput="filtrarNotas()">
 
-        alert("Sessão expirada");
+<input id="filtroProduto" placeholder="Produto" oninput="filtrarNotas()">
 
-        location.href = "login.html";
+<input id="filtroDestinatario" placeholder="Destinatário" oninput="filtrarNotas()">
 
-        return null;
-      }
+</div>
 
-      return res;
-    }
 
+<div class="table-preview">
 
+<table class="tabela">
 
+<thead>
 
-    /* ================= MAPA XML ================= */
+<tr>
 
-    const MAP_XML = {
+<th>Marketplace</th>
+<th>Nota Fiscal</th>
+<th>Pedido</th>
+<th>Data</th>
+<th>Destinatário</th>
+<th>SKU</th>
+<th>Qtd</th>
+<th>V.Unit</th>
+<th>V.Total</th>
+<th>Desconto</th>
+<th>Frete</th>
+<th>Total NF</th>
 
-      mplace: "",
+</tr>
 
-      nf: "nNF",
-      emissao: "dhEmi",
-      destinatario: "xNome",
+</thead>
 
-      produtoSku: "cProd",
+<tbody id="tabelaNotas"></tbody>
 
-      qtd: "qCom",
-      vUn: "vUnCom",
-      vTotal: "vProd",
+</table>
 
-      desconto: "vDesc",
+</div>
 
-      frete: "vFrete",
-      totalNF: "vNF"
-    };
+</section>
 
-    /* ================= HELPERS ================= */
+</main>
 
-    function lerTag(parent, tag) {
 
-      if (!parent) return "";
 
-      const els = parent.getElementsByTagName("*");
+<script>
 
-      for (const el of els) {
+function excelDateToJSDate(serial){
 
-        if (el.localName === tag) {
-          return el.textContent;
-        }
-      }
+if(!serial) return "";
 
-      return "";
-    }
+if(typeof serial === "string") return serial;
 
+const utc_days = Math.floor(serial - 25569);
+const utc_value = utc_days * 86400;
 
-    /* ================= IMPORTAR ================= */
+const date = new Date(utc_value * 1000);
 
-    async function importarNotas() {
+const dia = String(date.getDate()).padStart(2,"0");
+const mes = String(date.getMonth()+1).padStart(2,"0");
+const ano = date.getFullYear();
 
-      const input = document.getElementById("xmlInput");
-      const arquivos = Array.from(input.files);
+return `${dia}/${mes}/${ano}`;
 
-      if (!arquivos.length) {
-        alert("Selecione XML");
-        return;
-      }
+}
 
-      notasImportadas = [];
+function numeroExcel(v){
 
-      for (const arq of arquivos) {
+if(v === undefined || v === null || v === "") return 0;
 
-        // lê o arquivo corretamente
-        const texto = await arq.text();
+return Number(String(v).replace(",","."));
 
+}
 
-        const xml =
-          new DOMParser()
-            .parseFromString(texto, "text/xml");
 
-        // valida XML
-        if (xml.getElementsByTagName("parsererror").length) {
-          alert("XML inválido");
-          continue;
-        }
 
-        lerXML(xml);
-      }
+/* ================= TOKEN ================= */
 
-      notasVisiveis = [...notasImportadas];
+const token = localStorage.getItem("token");
 
-      renderTabela();
-    }
+if(!token){
 
-    function extrairPedido(texto) {
+location.href="login.html";
 
-      if (!texto) return "";
+}
 
-      const match =
-        texto.match(/N\s*Pedido\s*Loja:\s*([A-Z0-9]+)/i);
 
-      return match ? match[1].trim() : "";
-    }
+/* ================= VARIÁVEIS ================= */
 
+let notasImportadas=[];
+let notasVisiveis=[];
 
+const input=document.getElementById("arquivoExcel");
 
-    /* ================= LER XML ================= */
+const dropArea=document.getElementById("dropArea");
 
-    function lerXML(xml) {
-      console.log("PEDIDO EXTRAIDO:", pedido);
-      const infIntermed =
-        xml.getElementsByTagName("infIntermed")[0];
 
-      const cnpjIntermed =
-        lerTag(infIntermed, "CNPJ");
+/* ================= FETCH AUTH ================= */
 
-      const ide =
-        xml.getElementsByTagName("ide")[0];
+async function fetchAuth(url,options={}){
 
-      const dest =
-        xml.getElementsByTagName("dest")[0];
+options.headers={
+...(options.headers||{}),
+Authorization:"Bearer "+token
+};
 
-      const total =
-        xml.getElementsByTagName("ICMSTot")[0];
+const res=await fetch(url,options);
 
-      const mplace =
-        detectarMarketplacePorCNPJ(cnpjIntermed);
+if(res.status===401){
 
-      const nf =
-        xml.querySelector("ide > nNF")?.textContent || "";
+localStorage.removeItem("token");
 
-      const emissao =
-        xml.querySelector("ide > dhEmi")
-          ?.textContent?.split("T")[0] || "";
+location.href="login.html";
 
-      const destinatario =
-        xml.querySelector("dest > xNome")
-          ?.textContent || "";
+return null;
 
-      const frete =
-        xml.querySelector("ICMSTot > vFrete")
-          ?.textContent || 0;
+}
 
-      const totalNF =
-        xml.querySelector("ICMSTot > vNF")
-          ?.textContent || 0;
+return res;
 
-      const itens =
-        xml.getElementsByTagName("det");
+}
 
-      const infAdic =
-        xml.getElementsByTagName("infAdic")[0];
 
-      const infoComplementar =
-        lerTag(infAdic, "infCpl");
+/* ================= PROGRESSO ================= */
 
-      const pedido =
-        extrairPedido(infoComplementar);
+function atualizarProgresso(p){
 
-      for (const item of itens) {
+document.getElementById("progressBar").style.width=p+"%";
 
-        const prod =
-          item.getElementsByTagName("prod")[0];
+}
 
-        if (!prod) continue;
 
-        const produtoSku =
-          prod.querySelector("cProd")?.textContent || "";
+/* ================= DRAG DROP ================= */
 
-        const qtd =
-          Number(lerTag(prod, "qCom") || 1);
+dropArea.onclick=()=>input.click();
 
-        const vTotal =
-          Number(lerTag(prod, "vProd") || 0);
+dropArea.addEventListener("dragover",e=>{
 
-        const vUn =
-          Number(
-            lerTag(prod, "vUnCom") ||
-            (vTotal / qtd)
-          );
+e.preventDefault();
+dropArea.classList.add("drag");
 
-        const desconto =
-          Number(lerTag(prod, "vDesc") || 0);
+});
 
-        // ⭐ SALVA CORRETAMENTE
-        // evita duplicidade (NF + SKU)
-        const existe = notasImportadas.some(n =>
-          n.nf === nf &&
-          n.produtoSku === produtoSku
-        );
+dropArea.addEventListener("dragleave",()=>{
 
-        if (!existe) {
+dropArea.classList.remove("drag");
 
-          notasImportadas.push({
-            mplace,
-            pedido,
-            nf,
-            emissao,
-            destinatario,
-            produtoSku,
-            qtd,
-            vUn,
-            vTotal,
-            desconto,
-            frete,
-            totalNF
-          });
+});
 
-        }
-      }
-    }
+dropArea.addEventListener("drop",e=>{
 
+e.preventDefault();
 
-    /* ================= RENDER TABELA ================= */
+dropArea.classList.remove("drag");
 
-    function renderTabela() {
+input.files=e.dataTransfer.files;
 
-      let html = "";
+selecionarArquivo();
 
-      notasVisiveis.forEach(r => {
+});
 
-        html += `
-    <tr>
-      <td>${r.mplace || ""}</td>
-      <td>${r.nf || ""}</td>
-      <td>${r.pedido || ""}</td>  
-      <td>${formatarData(r.emissao)}</td>
-      <td>${r.destinatario || ""}</td>
-      <td>${r.produtoSku || ""}</td>
-      <td>${r.qtd || 0}</td>
-      <td>R$ ${Number(r.vUn || 0).toFixed(2)}</td>
-      <td>R$ ${Number(r.vTotal || 0).toFixed(2)}</td>
-      <td>R$ ${Number(r.desconto || 0).toFixed(2)}</td>
-      <td>R$ ${Number(r.frete || 0).toFixed(2)}</td>
-      <td>R$ ${Number(r.totalNF || 0).toFixed(2)}</td>
-    </tr>`;
-      });
+input.addEventListener("change",selecionarArquivo);
 
-      document.getElementById("previewBody").innerHTML = html;
-    }
 
-    async function carregarDoBanco() {
+/* ================= SELECIONAR ================= */
 
-      const res = await fetchAuth("/notas/list");
-      if (!res) return;
+function selecionarArquivo(){
 
-      const dados = await res.json();
+const file=input.files[0];
 
-      // ⭐ CONVERTE NOMES DO BANCO → FRONT
-      notasImportadas = dados.map(n => ({
+if(!file) return;
 
-        mplace: n.marketplace,
-        nf: n.nota_fiscal,
-        pedido: n.pedido,
-        emissao: n.data_emissao,
-        destinatario: n.destinatario,
+document.getElementById("arquivoSelecionado")
+.innerText="Arquivo: "+file.name;
 
-        produtoSku: n.produto_sku,
-        qtd: n.quantidade,
+previewExcel(file);
 
-        vUn: n.valor_unitario,
-        vTotal: n.valor_total,
+}
 
-        desconto: n.valor_desconto,
-        frete: n.valor_frete,
-        totalNF: n.valor_total_nf
-      }));
 
-      notasVisiveis = [...notasImportadas];
+/* ================= PREVIEW ================= */
 
-      renderTabela();
-    }
+function previewExcel(file){
 
+const reader=new FileReader();
 
-    function filtrarNotas() {
+reader.onload=function(e){
 
-      const pedido =
-        document.getElementById("filtroPedido")
-          .value.toLowerCase();
+const data=new Uint8Array(e.target.result);
 
-      const produto =
-        document.getElementById("filtroProduto")
-          .value.toLowerCase();
+const workbook=XLSX.read(data,{type:"array"});
 
-      const destinatario =
-        document.getElementById("filtroDestinatario")
-          .value.toLowerCase();
+const sheet=workbook.Sheets[workbook.SheetNames[0]];
 
-      notasVisiveis = notasImportadas.filter(n => {
+const json=XLSX.utils.sheet_to_json(sheet);
 
-        return (
-          (!pedido ||
-            String(n.nf || "")
-              .toLowerCase()
-              .includes(pedido))
+mostrarPreview(json.slice(0,10));
 
-          &&
+};
 
-          (!produto ||
-            String(n.produtoSku || "")
-              .toLowerCase()
-              .includes(produto))
+reader.readAsArrayBuffer(file);
 
-          &&
+}
 
-          (!destinatario ||
-            String(n.destinatario || "")
-              .toLowerCase()
-              .includes(destinatario))
-        );
-      });
 
-      renderTabela();
-    }
+function mostrarPreview(dados){
 
+const head = document.getElementById("previewHead");
+const body = document.getElementById("previewExcel");
 
-    function formatarData(data) {
+head.innerHTML="";
+body.innerHTML="";
 
-      if (!data) return "";
+if(!dados.length) return;
 
-      const d = new Date(data);
+const colunas = Object.keys(dados[0]);
 
-      if (isNaN(d)) return "";
+head.innerHTML = "<tr>" +
+colunas.map(c=>`<th>${c}</th>`).join("") +
+"</tr>";
 
-      return String(d.getDate()).padStart(2, "0") + "/" +
-        String(d.getMonth() + 1).padStart(2, "0") + "/" +
-        d.getFullYear();
-    }
+dados.forEach(r=>{
 
-    async function apagarTudoNotas() {
+body.innerHTML += "<tr>" +
 
-      if (!confirm("Apagar TODAS as notas fiscais?"))
-        return;
+colunas.map(c=>{
 
-      const res = await fetchAuth(
-        "/notas/delete-all",
-        {
-          method: "POST"
-        }
-      );
+let valor = r[c] || "";
 
-      if (!res) return;
+if(c.toLowerCase().includes("emissao") ||
+   c.toLowerCase().includes("data")){
 
-      const data = await res.json();
+valor = excelDateToJSDate(valor);
 
-      if (data.success) {
+}
 
-        alert("Notas apagadas ✔");
+return `<td>${valor}</td>`;
 
-        notasImportadas = [];
-        notasVisiveis = [];
-        renderTabela();
-        carregarDoBanco();
-      }
-    }
+}).join("") +
 
-    function detectarMarketplacePorCNPJ(cnpj) {
+"</tr>";
 
-      if (!cnpj) return "";
+});
 
-      // remove caracteres
-      cnpj = cnpj.replace(/\D/g, "");
+}
 
-      if (cnpj === "45814425000172")
-        return "SHEIN";
+function pegarValor(obj, nomes){
 
-      if (cnpj === "35635824000112")
-        return "SHOPEE";
+for(const nome of nomes){
 
-      return "OUTRO";
-    }
+if(obj[nome] !== undefined){
 
+return obj[nome];
 
-    window.onload = () => {
+}
 
-      carregarDoBanco();
+}
 
-    };
+return "";
 
-    async function salvarNoBanco() {
+}
 
-      console.log("Notas para salvar:", notasImportadas);
 
-      if (notasImportadas.length === 0) {
-        alert("Nenhuma nota para salvar");
-        return;
-      }
-      console.log("ENVIANDO:", notasImportadas[0]);
-      const res = await fetchAuth(
-        "/notas/import",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            notas: notasImportadas
-          })
-        }
-      );
 
-      if (!res) return;
+async function lerXLSX(file){
 
-      const data = await res.json();
+const data = await file.arrayBuffer();
 
-      if (data.success) {
-        alert("✔ Notas salvas no banco");
+const workbook = XLSX.read(data);
 
-        carregarDoBanco();
-      }
-    }
+const sheet = workbook.Sheets[workbook.SheetNames[0]];
 
+const rows = XLSX.utils.sheet_to_json(sheet);
 
+/* normaliza nomes das colunas */
+rows.forEach(r=>{
 
+notasImportadas.push({
 
+mplace: r["Marketplace"] || r["marketplace"] || "",
 
+nf: r["Nota Fiscal"] || r["NF"] || "",
 
+pedido: r["Pedido"] || "",
 
+emissao: r["Data"] || r["Emissao"] || r["Data Emissão"] || "",
 
+destinatario: r["Destinatario"] || r["Destinatário"] || "",
 
+produtoSku: r["Produto SKU"] || r["SKU"] || "",
 
-    fetch("menu.html")
-      .then(r => r.text())
-      .then(html => {
-        document.getElementById("menuTopo").innerHTML = html;
+qtd: Number(
+r["Qtd"] ||
+r["Quantidade"] ||
+0
+),
 
-        ativarMenu();
-        carregarUsuario();
-      });
+vUn: Number(
+r["V.Unit"] ||
+r["V. Unit"] ||
+r["Valor Unitário"] ||
+0
+),
 
-    function ativarMenu() {
+vTotal: Number(
+r["V.Total"] ||
+r["V. Total"] ||
+r["Valor Total"] ||
+0
+),
 
-      const pagina =
-        location.pathname.split("/").pop();
+desconto: Number(
+r["Desconto"] || 0
+),
 
-      document.querySelectorAll(".menu-btn")
-        .forEach(btn => {
-          if (btn.getAttribute("href") === pagina)
-            btn.classList.add("active");
-        });
-    }
+frete: Number(
+r["Frete"] || 0
+),
 
+totalNF: Number(
+r["Total NF"] ||
+r["Total"] ||
+0
+)
 
-    function carregarUsuario() {
+});
 
-      const token = localStorage.getItem("token");
-      if (!token) return;
+});
 
-      try {
+}
 
-        const payload =
-          JSON.parse(atob(token.split(".")[1]));
 
-        const nome =
-          payload.nome ||
-          payload.usuario ||
-          payload.username ||
-          "Usuário";
 
-        const el = document.getElementById("userNome");
+/* ================= IMPORTAR ================= */
 
-        if (el) el.innerText = "👤 " + nome;
+async function importarNotas(){
 
-      } catch (e) {
-        console.log("Token inválido");
-      }
-    }
+const file=input.files[0];
 
+if(!file){
 
-    function logout() {
-      localStorage.removeItem("token");
-      location.href = "login.html";
-    }
+alert("Selecione arquivo");
 
+return;
 
-  </script>
+}
+
+atualizarProgresso(10);
+
+const data=await file.arrayBuffer();
+
+const workbook=XLSX.read(data);
+
+const sheet=workbook.Sheets[workbook.SheetNames[0]];
+
+const rows=XLSX.utils.sheet_to_json(sheet);
+
+atualizarProgresso(40);
+
+notasImportadas = rows.map(r => ({
+
+mplace: pegarValor(r,[
+"Marketplace",
+"marketplace"
+]),
+
+nf: pegarValor(r,[
+"Nota Fiscal",
+"NF",
+"nota_fiscal"
+]),
+
+pedido: pegarValor(r,[
+"Pedido",
+"pedido",
+"N Pedido",
+"Nº Pedido"
+]),
+
+emissao: excelDateToJSDate(
+pegarValor(r,["emissao","Data","Data Emissão"])
+),
+
+destinatario: pegarValor(r,[
+"destinatario",
+"Destinatário",
+"Cliente",
+"Nome"
+]),
+
+produtoSku: pegarValor(r,[
+"Produto SKU",
+"SKU",
+"Produto",
+"Codigo Produto"
+]),
+
+qtd: numeroExcel(pegarValor(r,[
+"Qtd",
+"Quantidade",
+"Qtde",
+"QTD"
+]) || 0),
+
+vUn: numeroExcel(pegarValor(r,[
+"vUn",
+"V.Unit",
+"Valor Unitário",
+"Unitário",
+"Preço"
+]) || 0),
+
+vTotal: numeroExcel(pegarValor(r,[
+"V. Total",
+"Total",
+"Valor Total"
+]) || 0),
+
+desconto: numeroExcel(pegarValor(r,[
+"desconto",
+"Desconto"
+]) || 0),
+
+frete: numeroExcel(pegarValor(r,[
+"frete",
+"Frete"
+]) || 0),
+
+totalNF: numeroExcel(pegarValor(r,[
+"totalNF",
+"Total NF",
+"Valor NF"
+]) || 0)
+
+}));
+notasVisiveis=[...notasImportadas];
+
+renderTabela();
+
+atualizarProgresso(100);
+
+}
+
+function num(v){
+return Number(v || 0).toFixed(2);
+}
+/* ================= TABELA ================= */
+
+function renderTabela(){
+
+let html="";
+
+notasVisiveis.forEach(r=>{
+
+html+=`
+
+<tr>
+
+<td>${r.mplace}</td>
+<td>${r.nf}</td>
+<td>${r.pedido}</td>
+<td>${formatarData(r.emissao)}</td>
+<td>${r.destinatario}</td>
+<td>${r.produtoSku}</td>
+<td>${r.qtd}</td>
+<td>${num(r.vUn)}</td>
+<td>${num(r.vTotal)}</td>
+<td>${num(r.desconto)}</td>
+<td>${num(r.frete)}</td>
+<td>${num(r.totalNF)}</td>
+
+</tr>
+
+`;
+
+});
+
+document.getElementById("tabelaNotas").innerHTML=html;
+
+}
+
+
+/* ================= FILTROS ================= */
+
+function filtrarNotas(){
+
+const pedido=document.getElementById("filtroPedido").value.toLowerCase();
+
+const produto=document.getElementById("filtroProduto").value.toLowerCase();
+
+const dest=document.getElementById("filtroDestinatario").value.toLowerCase();
+
+notasVisiveis=notasImportadas.filter(n=>
+
+(!pedido||n.pedido.toLowerCase().includes(pedido))&&
+(!produto||n.produtoSku.toLowerCase().includes(produto))&&
+(!dest||n.destinatario.toLowerCase().includes(dest))
+
+);
+
+renderTabela();
+
+}
+
+
+/* ================= SALVAR ================= */
+
+async function salvarNoBanco(){
+
+if(!notasImportadas.length){
+alert("Nenhuma nota para salvar");
+return;
+}
+
+const tamanhoLote = 200;   // salva 200 por vez
+
+for(let i=0;i<notasImportadas.length;i+=tamanhoLote){
+
+const lote = notasImportadas.slice(i,i+tamanhoLote);
+
+console.log("Salvando lote:",i,"até",i+tamanhoLote);
+
+const res = await fetchAuth("/importar-notas",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify(lote)
+});
+
+if(!res){
+alert("Erro ao salvar lote");
+return;
+}
+
+const data = await res.json();
+
+console.log(data);
+
+}
+
+alert("✔ Todas as notas foram salvas");
+
+carregarDoBanco();
+
+}
+
+function formatarData(data){
+
+if(!data) return "";
+
+const d = new Date(data);
+
+if(isNaN(d)) return data;
+
+const dia = String(d.getDate()).padStart(2,"0");
+const mes = String(d.getMonth()+1).padStart(2,"0");
+const ano = d.getFullYear();
+
+return `${dia}/${mes}/${ano}`;
+
+}
+
+/* ================= CARREGAR ================= */
+
+async function carregarDoBanco(){
+
+const res = await fetchAuth("/notas/list");
+
+if(!res) return;
+
+const dados = await res.json();
+
+if(!Array.isArray(dados)){
+
+console.log("Resposta inválida:",dados);
+
+return;
+
+}
+
+notasImportadas = dados.map(n=>({
+
+mplace:n.marketplace,
+nf:n.nota_fiscal,
+pedido:n.pedido,
+emissao:n.data_emissao,
+destinatario:n.destinatario,
+produtoSku:n.produto_sku,
+qtd:n.quantidade,
+vUn:n.valor_unitario,
+vTotal:n.valor_total,
+desconto:n.valor_desconto,
+frete:n.valor_frete,
+totalNF:n.valor_total_nf
+
+}));
+
+notasVisiveis=[...notasImportadas];
+
+renderTabela();
+
+}
+
+/* ================= APAGAR ================= */
+
+async function apagarTudoNotas(){
+
+if(!confirm("Apagar todas notas?")) return;
+
+await fetchAuth("/notas/delete-all",{method:"POST"});
+
+notasImportadas=[];
+notasVisiveis=[];
+
+renderTabela();
+
+}
+
+
+/* ================= MENU ================= */
+
+fetch("menu.html")
+.then(r=>r.text())
+.then(html=>{
+
+document.getElementById("menuTopo").innerHTML=html;
+
+});
+
+
+/* ================= INIT ================= */
+
+window.onload=()=>{
+
+carregarDoBanco();
+
+};
+
+
+</script>
 
 </body>
 
